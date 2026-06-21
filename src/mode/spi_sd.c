@@ -35,15 +35,12 @@ static pn_err_t load(const void *config, uint32_t len) {
 		cfg.use_dma ? "true" : "false"
 	);
 
-	if ((sck == 2 || sck == 6 || sck == 18) && (mosi == 3 || mosi == 7 || mosi == 19) &&
-		(miso == 4 || miso == 16 || miso == 20) && (cs == 5 || cs == 17 || cs == 21)) {
+	sd.spi.inst = spi_get_inst(sck, mosi, miso, cs);
+	if (sd.spi.inst == spi0)
 		LT_D("Using SPI0");
-		sd.spi.inst = spi0;
-	} else if ((sck == 10 || sck == 14 || sck == 26) && (mosi == 11 || mosi == 15 || mosi == 27) &&
-			   (miso == 8 || miso == 12 || miso == 28) && (cs == 9 || cs == 13)) {
+	else if (sd.spi.inst == spi1)
 		LT_D("Using SPI1");
-		sd.spi.inst = spi1;
-	} else {
+	else {
 		LT_W("Invalid GPIO configuration");
 		return PN_ERR_BAD_GPIO;
 	}
