@@ -76,7 +76,7 @@ static pn_err_t get_name(uint8_t vendor_id[8], uint8_t product_id[16], uint8_t p
 	product_rev[1] = '.';
 	product_rev[2] = '0' + (sd.cid[8] & 0xF);
 	product_rev[3] = '\0';
-	return PN_ERR_UNSUPPORTED;
+	return PN_ERR_OK;
 }
 
 static pn_err_t get_capacity(uint32_t *block_count, uint16_t *block_size) {

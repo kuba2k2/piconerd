@@ -14,6 +14,10 @@ typedef enum pn_err_t {
 } pn_err_t;
 
 typedef enum pn_info_t {
-	PN_INFO_SPI_SD_CSD = 0x1001,
-	PN_INFO_SPI_SD_CID = 0x1002,
+	PN_INFO_SPI_SD_CSD	   = 0x101,
+	PN_INFO_SPI_SD_CID	   = 0x102,
+	PN_INFO_SPI_NOR_STATUS = 0x201,
+	PN_INFO_SPI_NOR_RDID   = 0x202,
+	PN_INFO_SPI_NOR_SFDP   = 0x203,
+	PN_INFO_SPI_NOR_OTP	   = 0x204,
 } pn_info_t;

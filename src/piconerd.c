@@ -4,6 +4,7 @@
 
 piconerd_t pn = {};
 
+extern pn_mode_t mode_spi_nor;
 extern pn_mode_t mode_spi_sd;
 
 int main(void) {
@@ -13,6 +14,7 @@ int main(void) {
 	stdio_init_all();
 
 	LT_I("PicoNERD initializing");
+	LL_APPEND(pn.modes, &mode_spi_nor);
 	LL_APPEND(pn.modes, &mode_spi_sd);
 
 	int index		= 1;

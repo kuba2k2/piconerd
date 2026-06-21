@@ -6,6 +6,7 @@ add_executable(
 	class/cdc.c
 	class/msc.c
 	class/vendor.c
+	mode/spi_nor.c
 	mode/spi_sd.c
 )
 

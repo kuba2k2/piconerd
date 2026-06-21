@@ -10,6 +10,7 @@
 
 #include <bsp/board.h>
 #include <hardware/clocks.h>
+#include <hardware/dma.h>
 #include <hardware/pio.h>
 #include <hardware/spi.h>
 #include <pico/bootrom.h>
