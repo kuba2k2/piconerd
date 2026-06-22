@@ -68,8 +68,6 @@ static void unload() {
 }
 
 static pn_err_t get_name(uint8_t vendor_id[8], uint8_t product_id[16], uint8_t product_rev[4]) {
-	if (!sd.init_ok)
-		return PN_ERR_UNINITIALIZED;
 	strncpy((char *)vendor_id, "SPI-SD", 8);
 	strncpy((char *)product_id, sd.name, 16);
 	product_rev[0] = '0' + (sd.cid[8] >> 4);
@@ -80,17 +78,12 @@ static pn_err_t get_name(uint8_t vendor_id[8], uint8_t product_id[16], uint8_t p
 }
 
 static pn_err_t get_capacity(uint32_t *block_count, uint16_t *block_size) {
-	if (!sd.init_ok)
-		return PN_ERR_UNINITIALIZED;
 	*block_count = sd.sectors;
 	*block_size	 = 512;
 	return PN_ERR_OK;
 }
 
 static pn_err_t get_info(pn_info_t info, bool cached, void *buf, uint32_t *len) {
-	if (!sd.init_ok)
-		return PN_ERR_UNINITIALIZED;
-
 	sd_err_t err = SD_ERR_OK;
 	switch (info) {
 		case PN_INFO_SPI_SD_CSD:
@@ -115,32 +108,31 @@ static pn_err_t get_info(pn_info_t info, bool cached, void *buf, uint32_t *len) 
 
 	if (err == SD_ERR_OK)
 		return PN_ERR_OK;
+
 	LT_E("SD info failed; err=%s", sdlib_error_str(err));
 	return PN_ERR_FAILED;
 }
 
 static pn_err_t read(uint32_t block, uint32_t offset, void *buf, uint32_t len) {
-	if (!sd.init_ok)
-		return PN_ERR_UNINITIALIZED;
 	if (offset % 512 || len % 512)
 		return PN_ERR_UNSUPPORTED;
 
 	sd_err_t err = sdlib_read(&sd, /* data= */ buf, /* start= */ block + offset / 512, /* count= */ len / 512);
 	if (err == SD_ERR_OK)
 		return PN_ERR_OK;
+
 	LT_E("SD read failed; err=%s", sdlib_error_str(err));
 	return PN_ERR_FAILED;
 }
 
 static pn_err_t write(uint32_t block, uint32_t offset, void *buf, uint32_t len) {
-	if (!sd.init_ok)
-		return PN_ERR_UNINITIALIZED;
 	if (offset % 512 || len % 512)
 		return PN_ERR_UNSUPPORTED;
 
 	sd_err_t err = sdlib_write(&sd, /* data= */ buf, /* start= */ block + offset / 512, /* count= */ len / 512);
 	if (err == SD_ERR_OK)
 		return PN_ERR_OK;
+
 	LT_E("SD write failed; err=%s", sdlib_error_str(err));
 	return PN_ERR_FAILED;
 }
