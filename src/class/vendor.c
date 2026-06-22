@@ -21,10 +21,15 @@ static char *stages[] = {
 	[CONTROL_STAGE_ACK]	  = "ACK",
 };
 
-static uint8_t req_buf[1024];
-static int32_t last_err = PN_ERR_OK;
+static struct {
+	int32_t err;
+	uint8_t buf[1020];
+} data;
 
 bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, const tusb_control_request_t *req) {
+	uint16_t len = req->wLength;
+	if (len > sizeof(data.buf))
+		return false;
 	LT_V(
 		"CTRL - stage=%s, bmRequestType=0x%02x, bRequest=0x%02x, wValue=%u, wIndex=%u, wLength=%u",
 		stages[stage],
@@ -36,10 +41,8 @@ bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, const tusb_contro
 	);
 
 	if (stage == CONTROL_STAGE_SETUP) {
-		if (req->wLength > sizeof(req_buf))
-			return false;
 		if (req->bRequest != REQ_GET_ERROR)
-			last_err = PN_ERR_OK;
+			data.err = PN_ERR_OK;
 
 		switch ((pn_vendor_req_t)req->bRequest) {
 			case REQ_RESET_BOOTSEL:
@@ -49,7 +52,8 @@ bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, const tusb_contro
 			case REQ_GET_ERROR:
 				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
 					return false;
-				return tud_control_xfer(rhport, req, &last_err, tu_min16(sizeof(last_err), req->wLength));
+				len = tu_min16(len, sizeof(data.err));
+				return tud_control_xfer(rhport, req, &data.err, len);
 
 			case REQ_MODE_LIST:
 				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
@@ -59,65 +63,62 @@ bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, const tusb_contro
 
 			case REQ_MODE_CONFIG:
 				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
-					return tud_control_xfer(rhport, req, req_buf, req->wLength);
-				req_buf[0] = pn.mode ? pn.mode->index : 0;
+					return tud_control_xfer(rhport, req, data.buf, len);
+				data.buf[0] = pn.mode ? pn.mode->index : 0;
 				if (!pn.mode)
-					return tud_control_xfer(rhport, req, req_buf, tu_min16(1, req->wLength));
-				memcpy(&req_buf[1], pn.mode->config, pn.mode->config_len);
-				return tud_control_xfer(rhport, req, req_buf, tu_min16(pn.mode->config_len + 1, req->wLength));
+					return tud_control_xfer(rhport, req, data.buf, 1);
+				len = tu_min16(len, 1 + pn.mode->config_len);
+				memcpy(&data.buf[1], pn.mode->config, pn.mode->config_len);
+				return tud_control_xfer(rhport, req, data.buf, len);
 
 			case REQ_GET_NAME:
 				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
 					return false;
 				if (pn.mode)
-					last_err = pn.mode->ops.get_name(&req_buf[4], &req_buf[4 + 8], &req_buf[4 + 8 + 16]);
+					data.err = pn.mode->ops.get_name(&data.buf[0], &data.buf[8], &data.buf[8 + 16]), /**/
+						len	 = tu_min16(len, sizeof(data.err) + 8 + 16 + 4);
 				else
-					last_err = PN_ERR_BAD_MODE;
-				memcpy(req_buf, &last_err, sizeof(last_err));
-				return tud_control_xfer(rhport, req, req_buf, tu_min16(4 + 8 + 16 + 4, req->wLength));
+					data.err = PN_ERR_BAD_MODE;
+				if (data.err)
+					return tud_control_xfer(rhport, req, &data.err, sizeof(data.err));
+				return tud_control_xfer(rhport, req, &data, len);
 
 			case REQ_GET_CAPACITY:
 				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
 					return false;
 				if (pn.mode)
-					last_err = pn.mode->ops.get_capacity((uint32_t *)&req_buf[4], (uint16_t *)&req_buf[8]);
+					data.err = pn.mode->ops.get_capacity((uint32_t *)&data.buf[0], (uint16_t *)&data.buf[4]), /**/
+						len	 = tu_min16(len, sizeof(data.err) + 4 + 2);
 				else
-					last_err = PN_ERR_BAD_MODE;
-				memcpy(req_buf, &last_err, sizeof(last_err));
-				return tud_control_xfer(rhport, req, req_buf, tu_min16(4 + 4 + 2, req->wLength));
+					data.err = PN_ERR_BAD_MODE;
+				if (data.err)
+					return tud_control_xfer(rhport, req, &data.err, sizeof(data.err));
+				return tud_control_xfer(rhport, req, &data, len);
 
 			case REQ_GET_INFO:
 				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
 					return false;
-				pn_info_t info = req->wValue & 0xFFFF;
-				bool cached	   = req->wValue & 0x80000000;
-				uint32_t len   = sizeof(req_buf) - 4;
+				pn_info_t info	  = req->wValue & 0xFFFF;
+				bool cached		  = req->wValue & 0x80000000;
+				uint32_t info_len = sizeof(data) - 4;
 				if (pn.mode)
-					last_err = pn.mode->ops.get_info(info, cached, &req_buf[4], &len);
+					data.err = pn.mode->ops.get_info(info, cached, data.buf, &info_len), /**/
+						len	 = tu_min16(len, sizeof(data.err) + info_len);
 				else
-					last_err = PN_ERR_BAD_MODE;
-				memcpy(req_buf, &last_err, sizeof(last_err));
-				return tud_control_xfer(rhport, req, req_buf, tu_min16(len + 4, req->wLength));
+					data.err = PN_ERR_BAD_MODE;
+				if (data.err)
+					return tud_control_xfer(rhport, req, &data.err, sizeof(data.err));
+				return tud_control_xfer(rhport, req, &data, len);
 
 			case REQ_WRITE_ENABLE:
 				if (req->bmRequestType_bit.direction == TUSB_DIR_IN)
-					return tud_control_xfer(
-						rhport,
-						req,
-						&pn.write_enable,
-						tu_min16(sizeof(pn.write_enable), req->wLength)
-					);
+					return tud_control_xfer(rhport, req, &pn.write_enable, tu_min16(len, sizeof(pn.write_enable)));
 				pn.write_enable = req->wValue;
 				return tud_control_status(rhport, req);
 
 			case REQ_ALLOW_MOUNT:
 				if (req->bmRequestType_bit.direction == TUSB_DIR_IN)
-					return tud_control_xfer(
-						rhport,
-						req,
-						&pn.allow_mount,
-						tu_min16(sizeof(pn.allow_mount), req->wLength)
-					);
+					return tud_control_xfer(rhport, req, &pn.allow_mount, tu_min16(len, sizeof(pn.allow_mount)));
 				pn.allow_mount = req->wValue;
 				return tud_control_status(rhport, req);
 		}
@@ -131,9 +132,9 @@ bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, const tusb_contro
 			case REQ_MODE_CONFIG:
 				if (req->bmRequestType_bit.direction == TUSB_DIR_IN)
 					break;
-				if (req->wLength < 1)
+				if (len < 1)
 					break;
-				last_err = pn_mode_config(req_buf[0], &req_buf[1], req->wLength - 1);
+				data.err = pn_mode_config(data.buf[0], &data.buf[1], len - 1);
 				break;
 		}
 	}
