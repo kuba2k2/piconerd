@@ -2,7 +2,7 @@
 
 #include "piconerd.h"
 
-#include <sd.h>
+#include <sdlib.h>
 
 typedef struct __attribute__((packed)) cfg_t {
 	uint32_t freq;
@@ -13,8 +13,8 @@ typedef struct __attribute__((packed)) cfg_t {
 	bool use_dma;
 } cfg_t;
 
-static cfg_t cfg = {};
-static sd_t sd	 = {};
+static cfg_t cfg  = {};
+static sdlib_t sd = {};
 
 static pn_err_t load(const void *config, uint32_t len) {
 	if (len > sizeof(cfg_t))
@@ -50,12 +50,12 @@ static pn_err_t load(const void *config, uint32_t len) {
 	sd.spi.rx_pin  = miso;
 	sd.spi.cs_pin  = cs;
 	sd.spi.use_dma = cfg.use_dma;
-	sd_spi_init(&sd, cfg.freq);
+	sdlib_spi_init(&sd, cfg.freq);
 
 	LT_I("Initializing SD card...");
-	sd_err_t err = sd_init(&sd);
+	sd_err_t err = sdlib_init(&sd);
 	if (err != SD_ERR_OK) {
-		LT_E("SD init failed; err=%s", sd_error_str(err));
+		LT_E("SD init failed; err=%s", sdlib_error_str(err));
 		return PN_ERR_FAILED;
 	}
 	LT_I("Detected SD card '%s', %lu MiB", sd.name, sd.sectors / 2048);
@@ -64,7 +64,7 @@ static pn_err_t load(const void *config, uint32_t len) {
 }
 
 static void unload() {
-	sd_spi_deinit(&sd);
+	sdlib_spi_deinit(&sd);
 }
 
 static pn_err_t get_name(uint8_t vendor_id[8], uint8_t product_id[16], uint8_t product_rev[4]) {
@@ -98,7 +98,7 @@ static pn_err_t get_info(pn_info_t info, bool cached, void *buf, uint32_t *len) 
 			if (cached)
 				memcpy(buf, sd.csd, *len);
 			else
-				err = sd_csd(&sd, buf, *len);
+				err = sdlib_csd(&sd, buf, *len);
 			break;
 
 		case PN_INFO_SPI_SD_CID:
@@ -106,7 +106,7 @@ static pn_err_t get_info(pn_info_t info, bool cached, void *buf, uint32_t *len) 
 			if (cached)
 				memcpy(buf, sd.cid, *len);
 			else
-				err = sd_cid(&sd, buf, *len);
+				err = sdlib_cid(&sd, buf, *len);
 			break;
 
 		default:
@@ -115,7 +115,7 @@ static pn_err_t get_info(pn_info_t info, bool cached, void *buf, uint32_t *len) 
 
 	if (err == SD_ERR_OK)
 		return PN_ERR_OK;
-	LT_E("SD info failed; err=%s", sd_error_str(err));
+	LT_E("SD info failed; err=%s", sdlib_error_str(err));
 	return PN_ERR_FAILED;
 }
 
@@ -125,10 +125,10 @@ static pn_err_t read(uint32_t block, uint32_t offset, void *buf, uint32_t len) {
 	if (offset % 512 || len % 512)
 		return PN_ERR_UNSUPPORTED;
 
-	sd_err_t err = sd_read(&sd, /* data= */ buf, /* start= */ block + offset / 512, /* count= */ len / 512);
+	sd_err_t err = sdlib_read(&sd, /* data= */ buf, /* start= */ block + offset / 512, /* count= */ len / 512);
 	if (err == SD_ERR_OK)
 		return PN_ERR_OK;
-	LT_E("SD read failed; err=%s", sd_error_str(err));
+	LT_E("SD read failed; err=%s", sdlib_error_str(err));
 	return PN_ERR_FAILED;
 }
 
@@ -138,10 +138,10 @@ static pn_err_t write(uint32_t block, uint32_t offset, void *buf, uint32_t len) 
 	if (offset % 512 || len % 512)
 		return PN_ERR_UNSUPPORTED;
 
-	sd_err_t err = sd_write(&sd, /* data= */ buf, /* start= */ block + offset / 512, /* count= */ len / 512);
+	sd_err_t err = sdlib_write(&sd, /* data= */ buf, /* start= */ block + offset / 512, /* count= */ len / 512);
 	if (err == SD_ERR_OK)
 		return PN_ERR_OK;
-	LT_E("SD write failed; err=%s", sd_error_str(err));
+	LT_E("SD write failed; err=%s", sdlib_error_str(err));
 	return PN_ERR_FAILED;
 }
 

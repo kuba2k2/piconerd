@@ -1,12 +1,12 @@
 // Copyright (c) Kuba Szczodrzyński 2025-9-9.
 
-#include "sd_priv.h"
+#include "sdlib_priv.h"
 
 #define ENUM_STR(name) \
 	case name:         \
 		return #name
 
-const char *sd_error_str(sd_err_t err) {
+const char *sdlib_error_str(sd_err_t err) {
 	switch (err) {
 		ENUM_STR(SD_ERR_OK);
 		ENUM_STR(SD_ERR_CMD_TIMEOUT);
@@ -28,7 +28,7 @@ const char *sd_error_str(sd_err_t err) {
 	}
 }
 
-void sd_print_r1(const uint8_t *resp, bool no_bytes) {
+void sdlib_print_r1(const uint8_t *resp, bool no_bytes) {
 	if (!no_bytes)
 		LT_I("R1 = %02x", resp[0]);
 	if (resp[0] & R1_INVALID)
@@ -51,10 +51,10 @@ void sd_print_r1(const uint8_t *resp, bool no_bytes) {
 		LT_I("     \\ In Idle State");
 }
 
-void sd_print_r3(const uint8_t *resp) {
+void sdlib_print_r3(const uint8_t *resp) {
 	LT_I("R3 = %02x %02x %02x %02x %02x", resp[0], resp[1], resp[2], resp[3], resp[4]);
 	if (resp[0] > 1) {
-		sd_print_r1(resp, true);
+		sdlib_print_r1(resp, true);
 		return;
 	}
 	if (resp[3] & 0x80)
@@ -80,13 +80,13 @@ void sd_print_r3(const uint8_t *resp) {
 	} else {
 		LT_W("     |  \\ Power Up: Busy");
 	}
-	sd_print_r1(resp, true);
+	sdlib_print_r1(resp, true);
 }
 
-void sd_print_r7(const uint8_t *resp) {
+void sdlib_print_r7(const uint8_t *resp) {
 	LT_I("R7 = %02x %02x %02x %02x %02x", resp[0], resp[1], resp[2], resp[3], resp[4]);
 	if (resp[0] > 1) {
-		sd_print_r1(resp, true);
+		sdlib_print_r1(resp, true);
 		return;
 	}
 	LT_I("     |  |  |  |  \\ Echo: %02x", resp[4]);
@@ -108,5 +108,5 @@ void sd_print_r7(const uint8_t *resp) {
 			break;
 	}
 	LT_I("     |  \\ Command Version: %x", (resp[1] >> 4) & 0xF0);
-	sd_print_r1(resp, true);
+	sdlib_print_r1(resp, true);
 }

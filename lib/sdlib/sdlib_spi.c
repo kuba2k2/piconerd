@@ -1,17 +1,17 @@
 // Copyright (c) Kuba Szczodrzyński 2025-9-9.
 
-#include "sd_priv.h"
+#include "sdlib_priv.h"
 
-static void sd_spi_power_on(sd_t *sd);
-static void sd_spi_command(sd_t *sd, uint8_t cmd, uint32_t arg, uint8_t crc);
-static sd_err_t sd_spi_wait_busy(sd_t *sd, uint8_t *resp, uint32_t timeout);
-static sd_err_t sd_spi_read_r1(sd_t *sd, uint8_t *resp);
-static sd_err_t sd_spi_read_rx(sd_t *sd, uint8_t *resp, uint32_t len);
-static sd_err_t sd_spi_read_data(sd_t *sd, uint8_t *data, uint32_t len);
-static sd_err_t sd_spi_write_data(sd_t *sd, const uint8_t *data, uint32_t len, uint8_t token);
-static sd_err_t sd_spi_write_stop(sd_t *sd);
+static void sd_spi_power_on(sdlib_t *sd);
+static void sd_spi_command(sdlib_t *sd, uint8_t cmd, uint32_t arg, uint8_t crc);
+static sd_err_t sd_spi_wait_busy(sdlib_t *sd, uint8_t *resp, uint32_t timeout);
+static sd_err_t sd_spi_read_r1(sdlib_t *sd, uint8_t *resp);
+static sd_err_t sd_spi_read_rx(sdlib_t *sd, uint8_t *resp, uint32_t len);
+static sd_err_t sd_spi_read_data(sdlib_t *sd, uint8_t *data, uint32_t len);
+static sd_err_t sd_spi_write_data(sdlib_t *sd, const uint8_t *data, uint32_t len, uint8_t token);
+static sd_err_t sd_spi_write_stop(sdlib_t *sd);
 
-void sd_spi_init(sd_t *sd, uint32_t freq) {
+void sdlib_spi_init(sdlib_t *sd, uint32_t freq) {
 	sd->power_on   = sd_spi_power_on;
 	sd->command	   = sd_spi_command;
 	sd->wait_busy  = sd_spi_wait_busy;
@@ -45,7 +45,7 @@ void sd_spi_init(sd_t *sd, uint32_t freq) {
 	channel_config_set_read_increment(&sd->spi.rx_config, false);
 }
 
-void sd_spi_deinit(sd_t *sd) {
+void sdlib_spi_deinit(sdlib_t *sd) {
 	if (sd->spi.inst) {
 		spi_deinit(sd->spi.inst);
 		sd->spi.inst = NULL;
@@ -70,7 +70,7 @@ void sd_spi_deinit(sd_t *sd) {
 	}
 }
 
-static void sd_spi_power_on(sd_t *sd) {
+static void sd_spi_power_on(sdlib_t *sd) {
 	uint8_t resp[10];
 	gpio_set_function(sd->spi.cs_pin, GPIO_FUNC_SIO);
 	gpio_set_dir(sd->spi.cs_pin, true);
@@ -80,7 +80,7 @@ static void sd_spi_power_on(sd_t *sd) {
 	gpio_set_function(sd->spi.cs_pin, GPIO_FUNC_SPI);
 }
 
-static void sd_spi_command(sd_t *sd, uint8_t cmd, uint32_t arg, uint8_t crc) {
+static void sd_spi_command(sdlib_t *sd, uint8_t cmd, uint32_t arg, uint8_t crc) {
 	uint8_t buf[] = {
 		0xFF,
 		0x40 | cmd,
@@ -93,7 +93,7 @@ static void sd_spi_command(sd_t *sd, uint8_t cmd, uint32_t arg, uint8_t crc) {
 	spi_write_blocking(sd->spi.inst, buf, sizeof(buf));
 }
 
-static sd_err_t sd_spi_wait_busy(sd_t *sd, uint8_t *resp, uint32_t timeout) {
+static sd_err_t sd_spi_wait_busy(sdlib_t *sd, uint8_t *resp, uint32_t timeout) {
 	FOR_TIMEOUT(timeout) {
 		spi_read_blocking(sd->spi.inst, 0xFF, resp, 1);
 		if (resp[0] == 0xFF)
@@ -102,7 +102,7 @@ static sd_err_t sd_spi_wait_busy(sd_t *sd, uint8_t *resp, uint32_t timeout) {
 	return SD_ERR_BUSY_TIMEOUT;
 }
 
-static sd_err_t sd_spi_read_r1(sd_t *sd, uint8_t *resp) {
+static sd_err_t sd_spi_read_r1(sdlib_t *sd, uint8_t *resp) {
 	for (uint32_t i = 0; i < 8; i++) {
 		spi_read_blocking(sd->spi.inst, 0xFF, resp, 1);
 		if (resp[0] != 0xFF) {
@@ -114,7 +114,7 @@ static sd_err_t sd_spi_read_r1(sd_t *sd, uint8_t *resp) {
 	return SD_ERR_CMD_TIMEOUT;
 }
 
-static sd_err_t sd_spi_read_rx(sd_t *sd, uint8_t *resp, uint32_t len) {
+static sd_err_t sd_spi_read_rx(sdlib_t *sd, uint8_t *resp, uint32_t len) {
 	sd_err_t err;
 	if ((err = sd_spi_read_r1(sd, resp)))
 		return err;
@@ -122,7 +122,7 @@ static sd_err_t sd_spi_read_rx(sd_t *sd, uint8_t *resp, uint32_t len) {
 	return SD_ERR_OK;
 }
 
-static sd_err_t sd_spi_read_data(sd_t *sd, uint8_t *data, uint32_t len) {
+static sd_err_t sd_spi_read_data(sdlib_t *sd, uint8_t *data, uint32_t len) {
 	FOR_TIMEOUT(100) {
 		// wait for a start token
 		uint8_t resp;
@@ -165,7 +165,7 @@ token_ok:
 	return SD_ERR_OK;
 }
 
-static sd_err_t sd_spi_write_data(sd_t *sd, const uint8_t *data, uint32_t len, uint8_t token) {
+static sd_err_t sd_spi_write_data(sdlib_t *sd, const uint8_t *data, uint32_t len, uint8_t token) {
 	// write a start token
 	spi_write_blocking(sd->spi.inst, &token, 1);
 	// write block data and CRC
@@ -211,7 +211,7 @@ static sd_err_t sd_spi_write_data(sd_t *sd, const uint8_t *data, uint32_t len, u
 	return SD_ERR_WRITE_TIMEOUT;
 }
 
-static sd_err_t sd_spi_write_stop(sd_t *sd) {
+static sd_err_t sd_spi_write_stop(sdlib_t *sd) {
 	uint8_t resp;
 	// write a stop token
 	spi_read_blocking(sd->spi.inst, CTRL_TOKEN_STOP, &resp, 1);

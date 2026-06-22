@@ -1,8 +1,8 @@
 add_library(
 	sdlib
-	sd.c
-	sd_debug.c
-	sd_spi.c
+	sdlib.c
+	sdlib_debug.c
+	sdlib_spi.c
 )
 target_link_libraries(
 	sdlib

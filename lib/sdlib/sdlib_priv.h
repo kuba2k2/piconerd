@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "sd.h"
-#include "sd_defs.h"
+#include "sdlib.h"
+#include "sdlib_defs.h"
 
 #include <lt_logger.h>
 
