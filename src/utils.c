@@ -43,15 +43,3 @@ const char *pn_error_str(pn_err_t err) {
 		ENUM_STR(PN_ERR_OK);
 	}
 }
-
-spi_inst_t *spi_get_inst(uint sck, uint tx, uint rx, uint cs) {
-	if ((sck == 2 || sck == 6 || sck == 18) && (tx == 3 || tx == 7 || tx == 19) && (rx == 4 || rx == 16 || rx == 20) &&
-		(cs == 5 || cs == 17 || cs == 21)) {
-		return spi0;
-	}
-	if ((sck == 10 || sck == 14 || sck == 26) && (tx == 11 || tx == 15 || tx == 27) &&
-		(rx == 8 || rx == 12 || rx == 28) && (cs == 9 || cs == 13)) {
-		return spi1;
-	}
-	return NULL;
-}

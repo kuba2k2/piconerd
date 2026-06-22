@@ -8,9 +8,7 @@ target_link_libraries(
 	sdlib
 	PUBLIC
 	pico_time_headers
-	pico_stdlib
-	hardware_spi
-	hardware_dma
+	spiutil
 	lt_logger
 )
 target_include_directories(sdlib PUBLIC .)

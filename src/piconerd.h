@@ -10,9 +10,7 @@
 
 #include <bsp/board.h>
 #include <hardware/clocks.h>
-#include <hardware/dma.h>
 #include <hardware/pio.h>
-#include <hardware/spi.h>
 #include <pico/bootrom.h>
 #include <pico/stdlib.h>
 #include <pico/usb_reset_interface.h>
@@ -60,4 +58,3 @@ pn_err_t pn_mode_config(uint8_t index, void *config, uint32_t len);
 // utils.c
 void hexdump(const uint8_t *buf, size_t len);
 const char *pn_error_str(pn_err_t err);
-spi_inst_t *spi_get_inst(uint sck, uint tx, uint rx, uint cs);

@@ -10,7 +10,6 @@ typedef struct __attribute__((packed)) cfg_t {
 	uint8_t mosi_pin;
 	uint8_t miso_pin;
 	uint8_t cs_pin;
-	bool use_dma;
 } cfg_t;
 
 static cfg_t cfg  = {};
@@ -25,32 +24,12 @@ static pn_err_t load(const void *config, uint32_t len) {
 	uint8_t mosi = cfg.mosi_pin;
 	uint8_t miso = cfg.miso_pin;
 	uint8_t cs	 = cfg.cs_pin;
-	LT_D(
-		"SPI configuration: freq=%lu, SCK=%u, MOSI=%u, MISO=%u, CS=%u, DMA=%s",
-		cfg.freq,
-		sck,
-		mosi,
-		miso,
-		cs,
-		cfg.use_dma ? "true" : "false"
-	);
-
-	sd.spi.inst = spi_get_inst(sck, mosi, miso, cs);
-	if (sd.spi.inst == spi0)
-		LT_D("Using SPI0");
-	else if (sd.spi.inst == spi1)
-		LT_D("Using SPI1");
-	else {
+	LT_D("SPI configuration: SCK=%u, MOSI=%u, MISO=%u, CS=%u, freq=%lu", sck, mosi, miso, cs, cfg.freq);
+	sdlib_spi_init(&sd, sck, mosi, miso, cs, cfg.freq);
+	if (sd.spiu == NULL) {
 		LT_W("Invalid GPIO configuration");
 		return PN_ERR_BAD_GPIO;
 	}
-
-	sd.spi.sck_pin = sck;
-	sd.spi.tx_pin  = mosi;
-	sd.spi.rx_pin  = miso;
-	sd.spi.cs_pin  = cs;
-	sd.spi.use_dma = cfg.use_dma;
-	sdlib_spi_init(&sd, cfg.freq);
 
 	LT_I("Initializing SD card...");
 	sd_err_t err = sdlib_init(&sd);

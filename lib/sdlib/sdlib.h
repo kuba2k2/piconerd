@@ -8,13 +8,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <hardware/clocks.h>
-#include <hardware/dma.h>
-#include <hardware/spi.h>
-#include <pico/stdlib.h>
 #include <pico/time.h>
 
 typedef struct sdlib_t sdlib_t;
+typedef struct spiu_t spiu_t;
 
 typedef enum {
 	SD_ERR_OK = 0,
@@ -63,19 +60,8 @@ typedef struct sdlib_t {
 	sd_write_data_t write_data;
 	sd_write_stop_t write_stop;
 
-	struct {
-		spi_inst_t *inst;
-		uint sck_pin;
-		uint tx_pin;
-		uint rx_pin;
-		uint cs_pin;
-		bool use_dma;
-		uint tx_dma;
-		uint rx_dma;
-		dma_channel_config tx_config;
-		dma_channel_config rx_config;
-		bool dma_claimed;
-	} spi;
+	bool use_dma;
+	spiu_t *spiu;
 } sdlib_t;
 
 // sdlib.c
@@ -86,7 +72,7 @@ sd_err_t sdlib_read(sdlib_t *sd, uint8_t *data, uint32_t start, uint32_t count);
 sd_err_t sdlib_write(sdlib_t *sd, const uint8_t *data, uint32_t start, uint32_t count);
 
 // sdlib_spi.c
-void sdlib_spi_init(sdlib_t *sd, uint32_t freq);
+void sdlib_spi_init(sdlib_t *sd, uint sck, uint mosi, uint miso, uint cs, uint freq);
 void sdlib_spi_deinit(sdlib_t *sd);
 
 // sdlib_debug.c
