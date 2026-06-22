@@ -46,6 +46,9 @@ pn_err_t pn_mode_config(uint8_t index, void *config, uint32_t len) {
 	if (mode == NULL)
 		return PN_ERR_BAD_MODE;
 
+	// reset previous mode configuration
+	memset(mode->config, 0, mode->config_len);
+
 	// load the new mode, assign to pn if no error
 	LT_I("Loading mode '%s' at index %u", mode->name, index);
 	pn_err_t err = mode->ops.load(config, len);
