@@ -27,19 +27,27 @@ void hexdump(const uint8_t *buf, size_t len) {
 	}
 }
 
+void strncpy2(char *dst, const char *src, size_t size) {
+	strncpy(dst, src, size - 1);
+	dst[size - 1] = '\0';
+}
+
 #define ENUM_STR(name) \
 	case name:         \
 		return #name
 
 const char *pn_error_str(pn_err_t err) {
 	switch (err) {
-		ENUM_STR(PN_ERR_MIN);
+		ENUM_STR(PN_ERR_OK);
+		ENUM_STR(PN_ERR_HDR_TOO_SHORT);
+		ENUM_STR(PN_ERR_BAD_MAGIC);
+		ENUM_STR(PN_ERR_DATA_TOO_LONG);
+		ENUM_STR(PN_ERR_DATA_TOO_SHORT);
+		ENUM_STR(PN_ERR_BAD_CMD);
 		ENUM_STR(PN_ERR_UNSUPPORTED);
-		ENUM_STR(PN_ERR_UNINITIALIZED);
 		ENUM_STR(PN_ERR_BAD_MODE);
 		ENUM_STR(PN_ERR_BAD_CONFIG);
 		ENUM_STR(PN_ERR_BAD_GPIO);
 		ENUM_STR(PN_ERR_FAILED);
-		ENUM_STR(PN_ERR_OK);
 	}
 }

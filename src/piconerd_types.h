@@ -5,7 +5,28 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "piconerd_enum.h"
+typedef enum __attribute__((packed)) pn_err_t {
+	PN_ERR_OK = 0,
+	PN_ERR_HDR_TOO_SHORT,
+	PN_ERR_BAD_MAGIC,
+	PN_ERR_DATA_TOO_LONG,
+	PN_ERR_DATA_TOO_SHORT,
+	PN_ERR_BAD_CMD,
+	PN_ERR_UNSUPPORTED = 0x10,
+	PN_ERR_BAD_MODE,
+	PN_ERR_BAD_CONFIG,
+	PN_ERR_BAD_GPIO,
+	PN_ERR_FAILED,
+} pn_err_t;
+
+typedef enum __attribute__((packed)) pn_info_t {
+	PN_INFO_SPI_SD_CSD	   = 0x101,
+	PN_INFO_SPI_SD_CID	   = 0x102,
+	PN_INFO_SPI_NOR_STATUS = 0x201,
+	PN_INFO_SPI_NOR_RDID   = 0x202,
+	PN_INFO_SPI_NOR_SFDP   = 0x203,
+	PN_INFO_SPI_NOR_OTP	   = 0x204,
+} pn_info_t;
 
 typedef struct pn_mode_t {
 	uint8_t index;

@@ -1,6 +1,7 @@
 add_executable(
 	${PROJECT_NAME}
 	piconerd.c
+	piconerd_ctrl.c
 	usb_descriptors.c
 	utils.c
 	class/cdc.c

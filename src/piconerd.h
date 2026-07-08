@@ -20,8 +20,8 @@
 #include <tusb_config.h>
 #include <utlist.h>
 
-#include "piconerd_enum.h"
-#include "piconerd_mode.h"
+#include "piconerd_ctrl.h"
+#include "piconerd_types.h"
 
 typedef struct piconerd_t {
 	pn_mode_t *modes;
@@ -34,6 +34,11 @@ typedef struct piconerd_t {
 extern piconerd_t pn;
 pn_err_t pn_mode_config(uint8_t index, void *config, uint32_t len);
 
+// piconerd_ctrl.c
+pn_err_t pn_cmd_check_hdr(const pn_packet_t *pkt);
+pn_err_t pn_cmd_handle(pn_packet_t *pkt);
+
 // utils.c
 void hexdump(const uint8_t *buf, size_t len);
+void strncpy2(char *, const char *, size_t);
 const char *pn_error_str(pn_err_t err);
