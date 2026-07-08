@@ -33,9 +33,9 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt) {
 			if (pkt->hdr.len < sizeof(pkt->config))
 				return PN_ERR_DATA_TOO_SHORT;
 			return pn_mode_config(
-				pkt->config.mode,
-				pkt->config.data,
-				pkt->hdr.len - sizeof(pkt->hdr) - sizeof(pkt->config.mode)
+				/* index= */ pkt->config.mode,
+				/* config= */ pkt->config.data,
+				/* len= */ pkt->hdr.len - sizeof(pkt->config)
 			);
 
 		case PN_CMD_GET_DEVICE:
@@ -75,16 +75,29 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt) {
 				return PN_ERR_BAD_MODE;
 			if (pkt->hdr.len < sizeof(pkt->block_len))
 				return PN_ERR_DATA_TOO_SHORT;
-			if (pkt->block_len.len > sizeof(*pkt) - sizeof(pkt->block_data))
+			if (pkt->block_len.length > sizeof(*pkt) - sizeof(pkt->block_data))
 				return PN_ERR_DATA_TOO_LONG;
-			break;
+			pkt->hdr.len = sizeof(pkt->block_data) + pkt->block_len.length;
+			return pn.mode->ops.read(
+				/* block= */ pkt->block_len.block,
+				/* offset= */ pkt->block_len.offset,
+				/* buf= */ pkt->block_data.data,
+				/* len= */ pkt->block_len.length
+			);
 
 		case PN_CMD_BLOCK_WRITE:
 			if (!pn.mode)
 				return PN_ERR_BAD_MODE;
 			if (pkt->hdr.len < sizeof(pkt->block_data))
 				return PN_ERR_DATA_TOO_SHORT;
-			break;
+			err = pn.mode->ops.write(
+				/* block= */ pkt->block_data.block,
+				/* offset= */ pkt->block_data.offset,
+				/* buf= */ pkt->block_data.data,
+				/* len= */ pkt->hdr.len - sizeof(pkt->block_data)
+			);
+			pkt->hdr.len = sizeof(pkt->block_len);
+			return err;
 	}
 
 	return PN_ERR_BAD_CMD;

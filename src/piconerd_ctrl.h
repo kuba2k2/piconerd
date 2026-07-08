@@ -80,7 +80,7 @@ typedef union pn_packet_t {
 		pn_cmd_hdr_t hdr;
 		uint32_t block;
 		uint32_t offset;
-		uint32_t len;
+		uint32_t length;
 	} block_len;
 
 	struct __attribute__((packed)) {

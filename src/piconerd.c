@@ -50,7 +50,7 @@ pn_err_t pn_mode_config(uint8_t index, void *config, uint32_t len) {
 	memset(mode->config, 0, mode->config_len);
 
 	// load the new mode, assign to pn if no error
-	LT_I("Loading mode '%s' at index %u", mode->name, index);
+	LT_I("Loading mode '%s' at index %u, config length: %lu bytes", mode->name, index, len);
 	pn_err_t err = mode->ops.load(config, len);
 	pn.mode		 = err == PN_ERR_OK ? mode : NULL;
 	// unload it if load failed
