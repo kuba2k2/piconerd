@@ -14,7 +14,7 @@ typedef enum pn_vendor_req_t {
 	REQ_ALLOW_MOUNT	  = 0x31, // IN/OUT
 } pn_vendor_req_t;
 
-static char *stages[] = {
+static const char *stages[] = {
 	[CONTROL_STAGE_IDLE]  = "IDLE",
 	[CONTROL_STAGE_SETUP] = "SETUP",
 	[CONTROL_STAGE_DATA]  = "DATA",
@@ -23,13 +23,15 @@ static char *stages[] = {
 
 static struct {
 	int32_t err;
-	uint8_t buf[1020];
+	uint32_t len;
+	uint8_t buf[1026];
 } data;
 
+static inline bool vendor_setup_in(uint8_t rhport, const tusb_control_request_t *req);
+static inline bool vendor_setup_out(uint8_t rhport, const tusb_control_request_t *req);
+static inline bool vendor_data_out(uint8_t rhport, const tusb_control_request_t *req);
+
 bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, const tusb_control_request_t *req) {
-	uint16_t len = req->wLength;
-	if (len > sizeof(data.buf))
-		return false;
 	LT_V(
 		"CTRL - stage=%s, bmRequestType=0x%02x, bRequest=0x%02x, wValue=%u, wIndex=%u, wLength=%u",
 		stages[stage],
@@ -40,104 +42,132 @@ bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, const tusb_contro
 		req->wLength
 	);
 
-	if (stage == CONTROL_STAGE_SETUP) {
-		if (req->bRequest != REQ_GET_ERROR)
-			data.err = PN_ERR_OK;
-
-		switch ((pn_vendor_req_t)req->bRequest) {
-			case REQ_RESET_BOOTSEL:
-				rom_reset_usb_boot_extra(-1, (req->wValue & 0x7f), false);
-				break;
-
-			case REQ_GET_ERROR:
-				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
-					return false;
-				len = tu_min16(len, sizeof(data.err));
-				return tud_control_xfer(rhport, req, &data.err, len);
-
-			case REQ_MODE_LIST:
-				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
-					return false;
-				// TODO
-				break;
-
-			case REQ_MODE_CONFIG:
-				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
-					return tud_control_xfer(rhport, req, data.buf, len);
-				data.buf[0] = pn.mode ? pn.mode->index : 0;
-				if (!pn.mode)
-					return tud_control_xfer(rhport, req, data.buf, 1);
-				len = tu_min16(len, 1 + pn.mode->config_len);
-				memcpy(&data.buf[1], pn.mode->config, pn.mode->config_len);
-				return tud_control_xfer(rhport, req, data.buf, len);
-
-			case REQ_GET_NAME:
-				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
-					return false;
-				if (pn.mode)
-					data.err = pn.mode->ops.get_name(&data.buf[0], &data.buf[8], &data.buf[8 + 16]), /**/
-						len	 = tu_min16(len, sizeof(data.err) + 8 + 16 + 4);
-				else
-					data.err = PN_ERR_BAD_MODE;
-				if (data.err)
-					return tud_control_xfer(rhport, req, &data.err, sizeof(data.err));
-				return tud_control_xfer(rhport, req, &data, len);
-
-			case REQ_GET_CAPACITY:
-				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
-					return false;
-				if (pn.mode)
-					data.err = pn.mode->ops.get_capacity((uint32_t *)&data.buf[0], (uint16_t *)&data.buf[4]), /**/
-						len	 = tu_min16(len, sizeof(data.err) + 4 + 2);
-				else
-					data.err = PN_ERR_BAD_MODE;
-				if (data.err)
-					return tud_control_xfer(rhport, req, &data.err, sizeof(data.err));
-				return tud_control_xfer(rhport, req, &data, len);
-
-			case REQ_GET_INFO:
-				if (req->bmRequestType_bit.direction == TUSB_DIR_OUT)
-					return false;
-				pn_info_t info	  = req->wValue & 0xFFFF;
-				bool cached		  = req->wValue & 0x80000000;
-				uint32_t info_len = sizeof(data) - 4;
-				if (pn.mode)
-					data.err = pn.mode->ops.get_info(info, cached, data.buf, &info_len), /**/
-						len	 = tu_min16(len, sizeof(data.err) + info_len);
-				else
-					data.err = PN_ERR_BAD_MODE;
-				if (data.err)
-					return tud_control_xfer(rhport, req, &data.err, sizeof(data.err));
-				return tud_control_xfer(rhport, req, &data, len);
-
-			case REQ_WRITE_ENABLE:
-				if (req->bmRequestType_bit.direction == TUSB_DIR_IN)
-					return tud_control_xfer(rhport, req, &pn.write_enable, tu_min16(len, sizeof(pn.write_enable)));
-				pn.write_enable = req->wValue;
-				return tud_control_status(rhport, req);
-
-			case REQ_ALLOW_MOUNT:
-				if (req->bmRequestType_bit.direction == TUSB_DIR_IN)
-					return tud_control_xfer(rhport, req, &pn.allow_mount, tu_min16(len, sizeof(pn.allow_mount)));
-				pn.allow_mount = req->wValue;
-				return tud_control_status(rhport, req);
-		}
-
-		// stall on unknown requests
-		return false;
-	}
-
-	if (stage == CONTROL_STAGE_DATA) {
-		switch (req->bRequest) {
-			case REQ_MODE_CONFIG:
-				if (req->bmRequestType_bit.direction == TUSB_DIR_IN)
-					break;
-				if (len < 1)
-					break;
-				data.err = pn_mode_config(data.buf[0], &data.buf[1], len - 1);
-				break;
-		}
+	const uint8_t direction = req->bmRequestType_bit.direction;
+	if (stage == CONTROL_STAGE_SETUP && direction == TUSB_DIR_IN) {
+		return vendor_setup_in(rhport, req);
+	} else if (stage == CONTROL_STAGE_SETUP && direction == TUSB_DIR_OUT) {
+		return vendor_setup_out(rhport, req);
+	} else if (stage == CONTROL_STAGE_DATA && direction == TUSB_DIR_OUT) {
+		return vendor_data_out(rhport, req);
 	}
 
 	return true;
+}
+
+static inline bool vendor_setup_in(uint8_t rhport, const tusb_control_request_t *req) {
+	switch ((pn_vendor_req_t)req->bRequest) {
+		case REQ_GET_ERROR:
+			goto send_err;
+
+		case REQ_MODE_LIST:
+			// TODO
+			return false;
+
+		case REQ_MODE_CONFIG:
+			if (!pn.mode)
+				goto send_bad_mode;
+			data.buf[0] = pn.mode->index;
+			memcpy(&data.buf[1], pn.mode->config, pn.mode->config_len);
+			data.err = PN_ERR_OK;
+			data.len = 1 + pn.mode->config_len;
+			goto send_data_or_err;
+
+		case REQ_GET_NAME:
+			if (!pn.mode)
+				goto send_bad_mode;
+			data.err = pn.mode->ops.get_name(&data.buf[0], &data.buf[8], &data.buf[8 + 16]);
+			data.len = 8 + 16 + 4;
+			goto send_data_or_err;
+
+		case REQ_GET_CAPACITY:
+			if (!pn.mode)
+				goto send_bad_mode;
+			data.err = pn.mode->ops.get_capacity((uint32_t *)&data.buf[0], (uint16_t *)&data.buf[4]);
+			data.len = 4 + 2;
+			goto send_data_or_err;
+
+		case REQ_GET_INFO:
+			if (!pn.mode)
+				goto send_bad_mode;
+			data.len = sizeof(data.buf);
+			data.err = pn.mode->ops.get_info(
+				/* info= */ req->wValue & 0xFFFF,
+				/* cached= */ req->wValue & 0x80000000,
+				/* buf= */ data.buf,
+				/* len= */ &data.len
+			);
+			goto send_data_or_err;
+
+		case REQ_WRITE_ENABLE:
+			data.err	= PN_ERR_OK;
+			data.len	= sizeof(pn.write_enable);
+			data.buf[0] = pn.write_enable;
+			goto send_data_or_err;
+
+		case REQ_ALLOW_MOUNT:
+			data.err	= PN_ERR_OK;
+			data.len	= sizeof(pn.allow_mount);
+			data.buf[0] = pn.allow_mount;
+			goto send_data_or_err;
+
+		default:
+			return false;
+	}
+
+send_bad_mode:
+	data.err = PN_ERR_BAD_MODE;
+	goto send_err;
+
+send_data_or_err:
+	if (data.err == PN_ERR_OK) {
+		uint16_t xfer_len = sizeof(data.err) + data.len;
+		// at most req->wLength
+		xfer_len = tu_min16(xfer_len, req->wLength);
+		// at least sizeof(data.err)
+		xfer_len = tu_max16(xfer_len, sizeof(data.err));
+		return tud_control_xfer(rhport, req, &data, xfer_len);
+	}
+
+send_err:
+	return tud_control_xfer(rhport, req, &data.err, sizeof(data.err));
+}
+
+static inline bool vendor_setup_out(uint8_t rhport, const tusb_control_request_t *req) {
+	data.err = PN_ERR_OK;
+
+	switch ((pn_vendor_req_t)req->bRequest) {
+		case REQ_RESET_BOOTSEL:
+			rom_reset_usb_boot_extra(-1, (req->wValue & 0x7f), false);
+			return false;
+
+		case REQ_MODE_CONFIG:
+			if (req->wLength > sizeof(data.buf))
+				return false;
+			return tud_control_xfer(rhport, req, data.buf, req->wLength);
+
+		case REQ_WRITE_ENABLE:
+			pn.write_enable = req->wValue;
+			return tud_control_status(rhport, req);
+
+		case REQ_ALLOW_MOUNT:
+			pn.allow_mount = req->wValue;
+			return tud_control_status(rhport, req);
+
+		default:
+			return false;
+	}
+}
+
+static inline bool vendor_data_out(uint8_t rhport, const tusb_control_request_t *req) {
+	switch ((pn_vendor_req_t)req->bRequest) {
+		case REQ_MODE_CONFIG:
+			if (req->wLength < 1)
+				return true;
+			hexdump(data.buf, req->wLength);
+			data.err = pn_mode_config(data.buf[0], &data.buf[1], req->wLength - 1);
+			return true;
+
+		default:
+			return true;
+	}
 }
