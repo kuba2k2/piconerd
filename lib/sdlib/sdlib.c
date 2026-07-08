@@ -172,7 +172,7 @@ sd_err_t sdlib_read(sdlib_t *sd, uint8_t *data, uint32_t start, uint32_t count) 
 		sd->command(sd, CMD12_STOP_TRANSMISSION, 0, 0);
 		sd->read_r1(sd, resp);
 		// CMD12 responds with R1b
-		if ((err = sd->wait_busy(sd, resp, 100)))
+		if ((err = sd->wait_busy(sd, resp, 500)))
 			return err;
 	}
 	return err;
@@ -224,7 +224,7 @@ sd_err_t sdlib_write(sdlib_t *sd, const uint8_t *data, uint32_t start, uint32_t 
 	if (count > 1) {
 		sd->write_stop(sd);
 		// stop transmission token sends busy response
-		if ((err = sd->wait_busy(sd, resp, 100)))
+		if ((err = sd->wait_busy(sd, resp, 500)))
 			return err;
 	}
 	return err;
