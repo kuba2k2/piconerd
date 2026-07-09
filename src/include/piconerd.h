@@ -8,19 +8,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <bsp/board.h>
 #include <hardware/clocks.h>
-#include <hardware/pio.h>
 #include <pico/bootrom.h>
 #include <pico/stdlib.h>
-#include <pico/usb_reset_interface.h>
-#include <tusb.h>
 
 #include <lt_logger.h>
 #include <tusb_config.h>
 #include <utlist.h>
 
-#include "piconerd_ctrl.h"
+#include "piconerd_cmd.h"
 #include "piconerd_macros.h"
 #include "piconerd_types.h"
 

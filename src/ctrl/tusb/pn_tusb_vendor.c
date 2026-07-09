@@ -1,6 +1,6 @@
 // Copyright (c) Kuba Szczodrzyński 2026-6-19.
 
-#include "piconerd.h"
+#include "pn_ctrl_tusb.h"
 
 static const char *stages[] = {
 	[CONTROL_STAGE_IDLE]  = "IDLE",

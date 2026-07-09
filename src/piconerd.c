@@ -2,6 +2,10 @@
 
 #include "piconerd.h"
 
+#if PN_CTRL_TUSB
+#include <pn_ctrl_tusb.h>
+#endif
+
 piconerd_t pn = {};
 
 extern pn_mode_t mode_spi_nor;
@@ -9,9 +13,11 @@ extern pn_mode_t mode_spi_sd;
 
 int main(void) {
 	set_sys_clock_khz(200000, true);
-	board_init();
-	tusb_init();
 	stdio_init_all();
+
+#if PN_CTRL_TUSB
+	pn_ctrl_tusb_init();
+#endif
 
 	LT_I("PicoNERD initializing");
 	LL_APPEND(pn.modes, &mode_spi_nor);
@@ -25,7 +31,9 @@ int main(void) {
 	}
 
 	while (1) {
-		tud_task();
+#if PN_CTRL_TUSB
+		pn_ctrl_tusb_loop();
+#endif
 	}
 }
 

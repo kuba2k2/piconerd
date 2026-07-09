@@ -1,28 +1,25 @@
-add_executable(
-	${PROJECT_NAME}
-	piconerd.c
-	piconerd_ctrl.c
-	usb_descriptors.c
-	utils.c
-	class/cdc.c
-	class/msc.c
-	class/vendor.c
-	mode/spi_nor.c
-	mode/spi_sd.c
-)
-
-target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+# Create piconerd-lib for submodules to use
+add_library(${PROJECT_NAME}-lib INTERFACE)
+target_include_directories(${PROJECT_NAME}-lib INTERFACE include)
 target_link_libraries(
-	${PROJECT_NAME}
+	${PROJECT_NAME}-lib
+	INTERFACE
 	pico_stdlib
-	hardware_pio
-	pico_usb_reset_interface_headers
-	tinyusb_additions
-	tinyusb_board
-	tinyusb_device
 	lt_logger
 	uthash
-	sdlib
 )
+
+# Add submodules
+add_subdirectory(ctrl/tusb)
+add_subdirectory(mode)
+
+# Find main sources
+file(GLOB SRCS *.c)
+
+# Add main executable
+add_executable(${PROJECT_NAME} ${SRCS})
+target_link_libraries(${PROJECT_NAME} ${PROJECT_NAME}-lib)
+target_link_libraries(${PROJECT_NAME} ${PROJECT_NAME}-ctrl-tusb)
+target_link_libraries(${PROJECT_NAME} ${PROJECT_NAME}-mode)
 
 pico_add_extra_outputs(${PROJECT_NAME})

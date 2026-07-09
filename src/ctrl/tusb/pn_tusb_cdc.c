@@ -1,6 +1,6 @@
 // Copyright (c) Kuba Szczodrzyński 2026-6-19.
 
-#include "piconerd.h"
+#include "pn_ctrl_tusb.h"
 
 #define PICO_STDIO_USB_RESET_MAGIC_BAUD_RATE 1200
 

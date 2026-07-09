@@ -2,6 +2,19 @@
 
 #pragma once
 
+#define pn_min(a, b)            \
+	({                          \
+		__typeof__(a) _a = (a); \
+		__typeof__(b) _b = (b); \
+		_a < _b ? _a : _b;      \
+	})
+#define pn_max(a, b)            \
+	({                          \
+		__typeof__(a) _a = (a); \
+		__typeof__(b) _b = (b); \
+		_a > _b ? _a : _b;      \
+	})
+
 #define STRINGIFY(x)			   #x
 #define STRINGIFY_MACRO(x)		   STRINGIFY(x)
 #define CONCAT_(prefix, suffix)	   prefix##suffix

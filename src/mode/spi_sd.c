@@ -66,7 +66,7 @@ static pn_err_t get_info(pn_info_t info, bool cached, void *buf, uint32_t *len) 
 	sd_err_t err = SD_ERR_OK;
 	switch (info) {
 		case PN_INFO_SPI_SD_CSD:
-			*len = tu_min16(*len, sizeof(sd.csd));
+			*len = pn_min(*len, sizeof(sd.csd));
 			if (cached)
 				memcpy(buf, sd.csd, *len);
 			else
@@ -74,7 +74,7 @@ static pn_err_t get_info(pn_info_t info, bool cached, void *buf, uint32_t *len) 
 			break;
 
 		case PN_INFO_SPI_SD_CID:
-			*len = tu_min16(*len, sizeof(sd.cid));
+			*len = pn_min(*len, sizeof(sd.cid));
 			if (cached)
 				memcpy(buf, sd.cid, *len);
 			else

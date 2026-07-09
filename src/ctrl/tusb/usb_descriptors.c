@@ -1,6 +1,6 @@
 // Copyright (c) Kuba Szczodrzyński 2026-6-19.
 
-#include "piconerd.h"
+#include "pn_ctrl_tusb.h"
 
 enum {
 	STRID_LANGID = 0,
