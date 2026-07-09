@@ -22,6 +22,7 @@ typedef enum __attribute__((packed)) pn_cmd_t {
 	PN_CMD_ALLOW_MOUNT	= 0x31, //!< Request: (none),flag / Response: flag
 	PN_CMD_BLOCK_READ	= 0x40, //!< Request: block_len / Response: block_data
 	PN_CMD_BLOCK_WRITE	= 0x41, //!< Request: block_data / Response: block_len
+	PN_CMD_BENCHMARK	= 0x50, //!< Request: benchmark / Response: benchmark
 } pn_cmd_t;
 
 typedef struct __attribute__((packed)) pn_cmd_hdr_t {
@@ -89,4 +90,13 @@ typedef union pn_packet_t {
 		uint32_t offset;
 		uint8_t data[];
 	} block_data;
+
+	struct __attribute__((packed)) {
+		pn_cmd_hdr_t hdr;
+		uint32_t start_block;
+		uint32_t chunk_blocks;
+		uint32_t timeout_ms;
+		uint32_t total_bytes;
+		uint32_t total_usec;
+	} benchmark;
 } pn_packet_t;

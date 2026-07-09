@@ -21,6 +21,7 @@
 #include <utlist.h>
 
 #include "piconerd_ctrl.h"
+#include "piconerd_macros.h"
 #include "piconerd_types.h"
 
 typedef struct piconerd_t {
@@ -33,6 +34,7 @@ typedef struct piconerd_t {
 // piconerd.c
 extern piconerd_t pn;
 pn_err_t pn_mode_config(uint8_t index, void *config, uint32_t len);
+pn_err_t pn_mode_benchmark(pn_packet_t *pkt);
 
 // piconerd_ctrl.c
 pn_err_t pn_cmd_check_hdr(const pn_packet_t *pkt);

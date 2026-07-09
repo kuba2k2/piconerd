@@ -98,6 +98,12 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt) {
 			);
 			pkt->hdr.len = sizeof(pkt->block_len);
 			return err;
+
+		case PN_CMD_BENCHMARK:
+			if (pkt->hdr.len < sizeof(pkt->benchmark))
+				return PN_ERR_DATA_TOO_SHORT;
+			pkt->hdr.len = sizeof(pkt->benchmark);
+			return pn_mode_benchmark(pkt);
 	}
 
 	return PN_ERR_BAD_CMD;

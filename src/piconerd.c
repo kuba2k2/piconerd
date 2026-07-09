@@ -60,3 +60,40 @@ pn_err_t pn_mode_config(uint8_t index, void *config, uint32_t len) {
 	}
 	return err;
 }
+
+pn_err_t pn_mode_benchmark(pn_packet_t *pkt) {
+	pn_err_t err;
+	if (!pn.mode)
+		return PN_ERR_BAD_MODE;
+
+	uint32_t block_count;
+	uint16_t block_size;
+	if ((err = pn.mode->ops.get_capacity(&block_count, &block_size)))
+		return err;
+
+	uint32_t start_block  = pkt->benchmark.start_block;
+	uint32_t chunk_blocks = pkt->benchmark.chunk_blocks;
+	uint32_t timeout_ms	  = pkt->benchmark.timeout_ms;
+
+	uint8_t *buf = malloc(chunk_blocks * block_size);
+	if (!buf)
+		return PN_ERR_FAILED;
+
+	uint32_t total_bytes  = 0;
+	absolute_time_t start = get_absolute_time();
+	for (uint32_t block = start_block; block < block_count; block += chunk_blocks) {
+		if ((err = pn.mode->ops.read(block, 0, buf, chunk_blocks * block_size)))
+			goto out;
+		total_bytes += chunk_blocks * block_size;
+		if (absolute_time_diff_us(start, get_absolute_time()) > timeout_ms * 1000)
+			break;
+	}
+	absolute_time_t end = get_absolute_time();
+
+	pkt->benchmark.total_bytes = total_bytes;
+	pkt->benchmark.total_usec  = absolute_time_diff_us(start, end);
+
+out:
+	free(buf);
+	return err;
+}
