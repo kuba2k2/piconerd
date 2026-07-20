@@ -2,6 +2,9 @@
 
 #include "piconerd.h"
 
+#if PN_CTRL_FT_FSI
+#include <pn_ctrl_ft_fsi.h>
+#endif
 #if PN_CTRL_TUSB
 #include <pn_ctrl_tusb.h>
 #endif
@@ -15,6 +18,9 @@ int main(void) {
 	set_sys_clock_khz(200000, true);
 	stdio_init_all();
 
+#if PN_CTRL_FT_FSI
+	pn_ctrl_ft_fsi_init();
+#endif
 #if PN_CTRL_TUSB
 	pn_ctrl_tusb_init();
 #endif
@@ -31,6 +37,9 @@ int main(void) {
 	}
 
 	while (1) {
+#if PN_CTRL_FT_FSI
+		pn_ctrl_ft_fsi_loop();
+#endif
 #if PN_CTRL_TUSB
 		pn_ctrl_tusb_loop();
 #endif

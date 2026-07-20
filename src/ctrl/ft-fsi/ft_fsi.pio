@@ -1,0 +1,150 @@
+.define HIGH 0b1
+.define LOW 0b0
+
+.program ft_fsi_rx
+.fifo rx
+.in 32 right auto 32
+.side_set 1 // FSCLK
+
+.wrap_target
+setup:
+	nop side HIGH [1]
+	jmp pin setup side LOW [1]
+rx_start:
+	set x, 7 side HIGH [1]
+rx_loop:
+	in pins, 1 side LOW [1]
+	jmp x-- rx_loop side HIGH [1]
+rx_end:
+	in null, 24 side LOW [1]
+.wrap
+
+.program ft_fsi_tx
+.fifo tx
+.out 1 right auto 8
+.side_set 1 opt // FSDI
+
+setup:
+	nop side HIGH // FSCLK=1
+	jmp !osre tx_check side HIGH // FSCLK=1
+	jmp setup side HIGH [1] // FSCLK=0
+tx_check:
+	jmp pin tx_start side HIGH // FSCLK=0
+	jmp setup side HIGH // FSCLK=0
+tx_start:
+	wait 0 pin 0 side LOW // FSCLK=0
+	set x, 7 side LOW [1] // FSCLK=1
+tx_loop:
+	out pins, 1 [1]
+	jmp x-- tx_loop [1]
+tx_end:
+	jmp setup side HIGH [1] // FSCLK=0
+
+% c-sdk {
+static inline void ft_fsi_rx_program_init(
+	PIO pio,
+	uint sm,
+	uint offset,
+	uint pin_fsclk,
+	uint pin_fsdo,
+	uint freq
+) {
+	float clkdiv	= (float)clock_get_hz(clk_sys) / (float)(freq * 4);
+	pio_sm_config c = ft_fsi_rx_program_get_default_config(offset);
+	sm_config_set_clkdiv(&c, clkdiv);
+	sm_config_set_sideset_pin_base(&c, pin_fsclk);
+	sm_config_set_in_pin_base(&c, pin_fsdo);
+	sm_config_set_jmp_pin(&c, pin_fsdo);
+	pio_sm_init(pio, sm, offset, &c);
+	pio_sm_set_pindirs_with_mask(pio, sm, (1 << pin_fsclk), (1 << pin_fsclk));
+}
+
+static inline void ft_fsi_tx_program_init(
+	PIO pio,
+	uint sm,
+	uint offset,
+	uint pin_fsdi,
+	uint pin_fsclk,
+	uint pin_fscts,
+	uint freq
+) {
+	float clkdiv	= (float)clock_get_hz(clk_sys) / (float)(freq * 4);
+	pio_sm_config c = ft_fsi_tx_program_get_default_config(offset);
+	sm_config_set_clkdiv(&c, clkdiv);
+	sm_config_set_out_pin_base(&c, pin_fsdi);
+	sm_config_set_sideset_pin_base(&c, pin_fsdi);
+	sm_config_set_in_pin_base(&c, pin_fsclk);
+	sm_config_set_jmp_pin(&c, pin_fscts);
+	pio_sm_init(pio, sm, offset, &c);
+	pio_sm_set_pindirs_with_mask(pio, sm, (1 << pin_fsdi), (1 << pin_fsdi));
+}
+
+static int ft_fsi_rx_chan = -1;
+static int ft_fsi_tx_chan = -1;
+
+static inline void ft_fsi_program_start(PIO pio, uint sm_rx, uint sm_tx) {
+	ft_fsi_rx_chan = dma_claim_unused_channel(true);
+	ft_fsi_tx_chan = dma_claim_unused_channel(true);
+
+	// RX Channel
+	dma_channel_config rx_config = dma_channel_get_default_config(ft_fsi_rx_chan);
+	channel_config_set_transfer_data_size(&rx_config, DMA_SIZE_8);
+	channel_config_set_read_increment(&rx_config, false);
+	channel_config_set_write_increment(&rx_config, true);
+	channel_config_set_dreq(&rx_config, pio_get_dreq(pio, sm_rx, false));
+	dma_channel_configure(
+		ft_fsi_rx_chan,
+		&rx_config,
+		/* write_addr= */ NULL,
+		/* read_addr= */ &pio->rxf[sm_rx],
+		/* transfer_count= */ 0,
+		/* trigger= */ false
+	);
+
+	// TX Channel
+	dma_channel_config tx_config = dma_channel_get_default_config(ft_fsi_tx_chan);
+	channel_config_set_transfer_data_size(&tx_config, DMA_SIZE_8);
+	channel_config_set_read_increment(&tx_config, true);
+	channel_config_set_write_increment(&tx_config, false);
+	channel_config_set_dreq(&tx_config, pio_get_dreq(pio, sm_tx, true));
+	dma_channel_configure(
+		ft_fsi_tx_chan,
+		&tx_config,
+		/* write_addr= */ &pio->txf[sm_tx],
+		/* read_addr= */ NULL,
+		/* transfer_count= */ 0,
+		/* trigger= */ false
+	);
+
+	pio_enable_sm_mask_in_sync(pio, (1 << sm_rx) | (1 << sm_tx));
+}
+
+static inline void ft_fsi_program_stop(PIO pio, uint sm_rx, uint sm_tx) {
+	pio_sm_set_enabled(pio, sm_rx, false);
+	pio_sm_set_enabled(pio, sm_tx, false);
+	if (ft_fsi_rx_chan >= 0) {
+		dma_channel_cleanup(ft_fsi_rx_chan);
+		dma_channel_unclaim(ft_fsi_rx_chan);
+		ft_fsi_rx_chan = -1;
+	}
+	if (ft_fsi_tx_chan >= 0) {
+		dma_channel_cleanup(ft_fsi_tx_chan);
+		dma_channel_unclaim(ft_fsi_tx_chan);
+		ft_fsi_tx_chan = -1;
+	}
+}
+
+static inline void ft_fsi_recv(void *buf, uint32_t len) {
+	dma_channel_abort(ft_fsi_rx_chan);
+	dma_channel_transfer_to_buffer_now(ft_fsi_rx_chan, buf, len);
+}
+
+static inline void ft_fsi_send(const void *buf, uint32_t len) {
+	dma_channel_abort(ft_fsi_tx_chan);
+	dma_channel_transfer_from_buffer_now(ft_fsi_tx_chan, buf, len);
+}
+
+static inline uint32_t ft_fsi_recv_len() {
+	return dma_debug_hw->ch[ft_fsi_rx_chan].dbg_tcr - dma_hw->ch[ft_fsi_rx_chan].transfer_count;
+}
+%}
