@@ -7,9 +7,9 @@
 
 #include "piconerd_types.h"
 
-#define PN_CMD_MAGIC	 0x4452454E
-#define PN_CMD_PROTOCOL	 1
-#define PN_CMD_DATA_SIZE 8192
+#define PN_CMD_MAGIC	0x4452454E
+#define PN_CMD_PROTOCOL 1
+#define PN_CMD_PKT_SIZE (64 + 16384)
 
 typedef enum __attribute__((packed)) pn_cmd_t {
 	PN_CMD_VERSION		= 0x01, //!< Request: (none) / Response: version
@@ -33,11 +33,11 @@ typedef struct __attribute__((packed)) pn_cmd_hdr_t {
 } pn_cmd_hdr_t;
 
 typedef union pn_packet_t {
-	uint8_t buf[sizeof(pn_cmd_hdr_t) + PN_CMD_DATA_SIZE];
+	uint8_t buf[PN_CMD_PKT_SIZE];
 
 	struct {
 		pn_cmd_hdr_t hdr;
-		uint8_t data[PN_CMD_DATA_SIZE];
+		uint8_t data[PN_CMD_PKT_SIZE - sizeof(pn_cmd_hdr_t)];
 	};
 
 	struct __attribute__((packed)) {
