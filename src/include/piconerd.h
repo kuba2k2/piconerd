@@ -25,6 +25,7 @@ typedef struct piconerd_t {
 	pn_mode_t *mode;
 	bool write_enable;
 	bool allow_mount;
+	pn_packet_t pkt;
 } piconerd_t;
 
 // piconerd.c
@@ -33,8 +34,7 @@ pn_err_t pn_mode_config(uint8_t index, void *config, uint32_t len);
 pn_err_t pn_mode_benchmark(pn_packet_t *pkt);
 
 // piconerd_ctrl.c
-pn_err_t pn_cmd_check_hdr(const pn_packet_t *pkt);
-pn_err_t pn_cmd_handle(pn_packet_t *pkt);
+pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len);
 
 // utils.c
 void hexdump(const uint8_t *buf, size_t len);

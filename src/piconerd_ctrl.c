@@ -2,15 +2,21 @@
 
 #include "piconerd.h"
 
-pn_err_t pn_cmd_check_hdr(const pn_packet_t *pkt) {
+pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
+	// return if header not received yet
+	if (read_len < sizeof(pkt->hdr))
+		return PN_ERR_NO_RESPONSE;
+
+	// otherwise validate header
 	if (pkt->hdr.magic != PN_CMD_MAGIC)
 		return PN_ERR_BAD_MAGIC;
 	if (pkt->hdr.len > sizeof(*pkt))
 		return PN_ERR_DATA_TOO_LONG;
-	return PN_ERR_OK;
-}
 
-pn_err_t pn_cmd_handle(pn_packet_t *pkt) {
+	// return if data not received yet
+	if (read_len < pkt->hdr.len)
+		return PN_ERR_NO_RESPONSE;
+
 	pn_err_t err	  = PN_ERR_OK;
 	uint32_t data_len = sizeof(pkt->data);
 

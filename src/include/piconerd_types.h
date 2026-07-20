@@ -17,6 +17,7 @@ typedef enum __attribute__((packed)) pn_err_t {
 	PN_ERR_BAD_CONFIG,
 	PN_ERR_BAD_GPIO,
 	PN_ERR_FAILED,
+	PN_ERR_NO_RESPONSE = 255,
 } pn_err_t;
 
 typedef enum __attribute__((packed)) pn_info_t {

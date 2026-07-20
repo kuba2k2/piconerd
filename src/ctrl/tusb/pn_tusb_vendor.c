@@ -9,7 +9,6 @@ static const char *stages[] = {
 	[CONTROL_STAGE_ACK]	  = "ACK",
 };
 
-static pn_packet_t pkt;
 static uint32_t pkt_pos = 0;
 
 bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, const tusb_control_request_t *req) {
@@ -31,39 +30,28 @@ bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, const tusb_contro
 }
 
 void tud_vendor_rx_cb(uint8_t itf, const uint8_t *buffer, uint16_t bufsize) {
-	pn_err_t err;
-
 	// check for overflows
-	if (pkt_pos + bufsize > sizeof(pkt.buf))
+	if (pkt_pos + bufsize > sizeof(pn.pkt.buf))
 		goto reset;
 	// copy chunk to the packet buffer
-	memcpy(&pkt.buf[pkt_pos], buffer, bufsize);
+	memcpy(&pn.pkt.buf[pkt_pos], buffer, bufsize);
 	pkt_pos += bufsize;
 
-	// return if header not received yet
-	if (pkt_pos < sizeof(pkt.hdr))
+	// process the packet
+	pn_err_t err = pn_cmd_handle(&pn.pkt, pkt_pos);
+	if (err == PN_ERR_NO_RESPONSE)
 		return;
-	// otherwise validate header
-	if ((err = pn_cmd_check_hdr(&pkt)))
-		goto send_response;
 
-	// return if data not received yet
-	if (pkt_pos < pkt.hdr.len)
-		return;
-	// otherwise process data
-	err = pn_cmd_handle(&pkt);
-
-send_response:
 	// fixup response magic
-	pkt.hdr.magic = PN_CMD_MAGIC;
+	pn.pkt.hdr.magic = PN_CMD_MAGIC;
 	// assign error code to response
-	pkt.hdr.err = err;
+	pn.pkt.hdr.err = err;
 	// clear response data in case of errors
 	if (err != PN_ERR_OK)
-		pkt.hdr.len = sizeof(pkt.hdr);
+		pn.pkt.hdr.len = sizeof(pn.pkt.hdr);
 
 	// write response
-	tud_vendor_write(&pkt, pkt.hdr.len);
+	tud_vendor_write(&pn.pkt, pn.pkt.hdr.len);
 	tud_vendor_write_flush();
 
 reset:
