@@ -22,12 +22,15 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
 
 	switch (pkt->hdr.cmd) {
 		case PN_CMD_VERSION:
+			// Request: (none) / Response: version
 			break;
 
 		case PN_CMD_MODE_LIST:
+			// Request: (none) / Response: mode_list
 			break;
 
 		case PN_CMD_MODE_GET:
+			// Request: (none) / Response: config
 			if (!pn.mode)
 				return PN_ERR_BAD_MODE;
 			pkt->config.mode = pn.mode->index;
@@ -36,15 +39,19 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
 			return PN_ERR_OK;
 
 		case PN_CMD_MODE_SET:
+			// Request: config / Response: (none)
 			if (pkt->hdr.len < sizeof(pkt->config))
 				return PN_ERR_DATA_TOO_SHORT;
+			data_len	 = pkt->hdr.len - sizeof(pkt->config);
+			pkt->hdr.len = sizeof(pkt->hdr);
 			return pn_mode_config(
 				/* index= */ pkt->config.mode,
 				/* config= */ pkt->config.data,
-				/* len= */ pkt->hdr.len - sizeof(pkt->config)
+				/* len= */ data_len
 			);
 
 		case PN_CMD_GET_DEVICE:
+			// Request: (none) / Response: device
 			if (!pn.mode)
 				return PN_ERR_BAD_MODE;
 			pkt->hdr.len = sizeof(pkt->device);
@@ -52,6 +59,7 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
 			return pn.mode->ops.get_capacity(&pkt->device.block_count, &pkt->device.block_size);
 
 		case PN_CMD_GET_INFO:
+			// Request: info / Response: info
 			if (!pn.mode)
 				return PN_ERR_BAD_MODE;
 			if (pkt->hdr.len < sizeof(pkt->info))
@@ -61,6 +69,7 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
 			return err;
 
 		case PN_CMD_WRITE_ENABLE:
+			// Request: (none),flag / Response: flag
 			if (pkt->hdr.len < sizeof(pkt->flag))
 				pkt->flag.flag = pn.write_enable;
 			else
@@ -69,6 +78,7 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
 			return PN_ERR_OK;
 
 		case PN_CMD_ALLOW_MOUNT:
+			// Request: (none),flag / Response: flag
 			if (pkt->hdr.len < sizeof(pkt->flag))
 				pkt->flag.flag = pn.allow_mount;
 			else
@@ -77,6 +87,7 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
 			return PN_ERR_OK;
 
 		case PN_CMD_BLOCK_READ:
+			// Request: block_len / Response: block_data
 			if (!pn.mode)
 				return PN_ERR_BAD_MODE;
 			if (pkt->hdr.len < sizeof(pkt->block_len))
@@ -92,6 +103,7 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
 			);
 
 		case PN_CMD_BLOCK_WRITE:
+			// Request: block_data / Response: block_len
 			if (!pn.mode)
 				return PN_ERR_BAD_MODE;
 			if (pkt->hdr.len < sizeof(pkt->block_data))
@@ -106,6 +118,7 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
 			return err;
 
 		case PN_CMD_BENCHMARK:
+			// Request: benchmark / Response: benchmark
 			if (pkt->hdr.len < sizeof(pkt->benchmark))
 				return PN_ERR_DATA_TOO_SHORT;
 			pkt->hdr.len = sizeof(pkt->benchmark);
