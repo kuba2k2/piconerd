@@ -79,7 +79,7 @@ pn_err_t pn_mode_config(uint8_t index, void *config, uint32_t len) {
 }
 
 pn_err_t pn_mode_benchmark(pn_packet_t *pkt) {
-	pn_err_t err;
+	pn_err_t err = PN_ERR_OK;
 	if (!pn.mode)
 		return PN_ERR_BAD_MODE;
 

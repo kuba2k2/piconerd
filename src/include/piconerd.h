@@ -39,4 +39,5 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len);
 // utils.c
 void hexdump(const uint8_t *buf, size_t len);
 void strncpy2(char *, const char *, size_t);
+uint32_t round_up_2pow(uint32_t v);
 const char *pn_error_str(pn_err_t err);

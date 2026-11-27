@@ -32,6 +32,18 @@ void strncpy2(char *dst, const char *src, size_t size) {
 	dst[size - 1] = '\0';
 }
 
+// https://graphics.stanford.edu/~seander/bithacks.html#RoundUpPowerOf2
+uint32_t round_up_2pow(uint32_t v) {
+	v--;
+	v |= v >> 1;
+	v |= v >> 2;
+	v |= v >> 4;
+	v |= v >> 8;
+	v |= v >> 16;
+	v++;
+	return v;
+}
+
 #define ENUM_STR(name) \
 	case name:         \
 		return #name
