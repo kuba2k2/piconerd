@@ -110,8 +110,8 @@ static pn_err_t write(uint64_t addr, void *buf, uint32_t len) {
 	return PN_ERR_FAILED;
 }
 
-pn_mode_t mode_spi_sd = {
-	.name		  = "SPI-SD",
+pn_mode_t mode_sd_mmc = {
+	.name		  = "SD/MMC",
 	.config		  = &cfg,
 	.config_len	  = sizeof(cfg),
 	.ops.load	  = load,
