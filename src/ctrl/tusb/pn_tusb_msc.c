@@ -49,7 +49,14 @@ int32_t tud_msc_scsi_cb(uint8_t lun, const uint8_t scsi_cmd[16], void *buffer, u
 int32_t tud_msc_read10_cb(uint8_t lun, uint32_t lba, uint32_t offset, void *buffer, uint32_t bufsize) {
 	if (!tud_msc_test_unit_ready_cb(lun))
 		return -1;
-	return pn.mode->ops.read(lba, offset, buffer, bufsize) == PN_ERR_OK ? (int32_t)bufsize : -1;
+
+	uint32_t block_count;
+	uint16_t block_size;
+	if (pn.mode->ops.get_capacity(&block_count, &block_size) != PN_ERR_OK)
+		return -1;
+	uint64_t addr = (uint64_t)lba * block_size;
+
+	return pn.mode->ops.read(addr, buffer, bufsize) == PN_ERR_OK ? (int32_t)bufsize : -1;
 }
 
 int32_t tud_msc_write10_cb(uint8_t lun, uint32_t lba, uint32_t offset, uint8_t *buffer, uint32_t bufsize) {
@@ -57,5 +64,12 @@ int32_t tud_msc_write10_cb(uint8_t lun, uint32_t lba, uint32_t offset, uint8_t *
 		return -1;
 	if (!pn.write_enable)
 		return -1;
-	return pn.mode->ops.write(lba, offset, buffer, bufsize) == PN_ERR_OK ? (int32_t)bufsize : -1;
+
+	uint32_t block_count;
+	uint16_t block_size;
+	if (pn.mode->ops.get_capacity(&block_count, &block_size) != PN_ERR_OK)
+		return -1;
+	uint64_t addr = (uint64_t)lba * block_size;
+
+	return pn.mode->ops.write(addr, buffer, bufsize) == PN_ERR_OK ? (int32_t)bufsize : -1;
 }

@@ -99,7 +99,8 @@ pn_err_t pn_mode_benchmark(pn_packet_t *pkt) {
 	uint32_t total_bytes  = 0;
 	absolute_time_t start = get_absolute_time();
 	for (uint32_t block = start_block; block < block_count; block += chunk_blocks) {
-		if ((err = pn.mode->ops.read(block, 0, buf, chunk_blocks * block_size)))
+		uint64_t addr = (uint64_t)block * block_size;
+		if ((err = pn.mode->ops.read(addr, buf, chunk_blocks * block_size)))
 			goto out;
 		total_bytes += chunk_blocks * block_size;
 		if (absolute_time_diff_us(start, get_absolute_time()) > timeout_ms * 1000)

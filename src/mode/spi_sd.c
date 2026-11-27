@@ -92,11 +92,11 @@ static pn_err_t get_info(pn_info_t info, bool cached, void *buf, uint32_t *len) 
 	return PN_ERR_FAILED;
 }
 
-static pn_err_t read(uint32_t block, uint32_t offset, void *buf, uint32_t len) {
-	if (offset % 512 || len % 512)
+static pn_err_t read(uint64_t addr, void *buf, uint32_t len) {
+	if (addr % 512 || len % 512)
 		return PN_ERR_UNSUPPORTED;
 
-	sd_err_t err = sdlib_read(&sd, /* data= */ buf, /* start= */ block + offset / 512, /* count= */ len / 512);
+	sd_err_t err = sdlib_read(&sd, /* data= */ buf, /* start= */ addr / 512, /* count= */ len / 512);
 	if (err == SD_ERR_OK)
 		return PN_ERR_OK;
 
@@ -104,11 +104,11 @@ static pn_err_t read(uint32_t block, uint32_t offset, void *buf, uint32_t len) {
 	return PN_ERR_FAILED;
 }
 
-static pn_err_t write(uint32_t block, uint32_t offset, void *buf, uint32_t len) {
-	if (offset % 512 || len % 512)
+static pn_err_t write(uint64_t addr, void *buf, uint32_t len) {
+	if (addr % 512 || len % 512)
 		return PN_ERR_UNSUPPORTED;
 
-	sd_err_t err = sdlib_write(&sd, /* data= */ buf, /* start= */ block + offset / 512, /* count= */ len / 512);
+	sd_err_t err = sdlib_write(&sd, /* data= */ buf, /* start= */ addr / 512, /* count= */ len / 512);
 	if (err == SD_ERR_OK)
 		return PN_ERR_OK;
 

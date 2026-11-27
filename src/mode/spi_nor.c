@@ -79,7 +79,7 @@ static void unload() {
 }
 
 static pn_err_t get_name(uint8_t vendor_id[8], uint8_t product_id[16], uint8_t product_rev[4]) {
-	strncpy((char *)vendor_id, "SPI-SD", 8);
+	strncpy((char *)vendor_id, "SPI-NOR", 8);
 	snprintf((char *)product_id, 16, "%02X %02X %02X", data.rdid[0], data.rdid[1], data.rdid[2]);
 	strncpy((char *)product_rev, "0.0", 4);
 	return PN_ERR_OK;
@@ -140,8 +140,10 @@ static pn_err_t get_info(pn_info_t info, bool cached, void *buf, uint32_t *len) 
 	return PN_ERR_OK;
 }
 
-static pn_err_t read(uint32_t block, uint32_t offset, void *buf, uint32_t len) {
-	uint32_t addr  = block * cfg.sector_bytes + offset;
+static pn_err_t read(uint64_t addr, void *buf, uint32_t len) {
+	if (addr > 0xFFFFFF)
+		return PN_ERR_UNSUPPORTED;
+
 	uint8_t cmd[4] = {
 		SPI_READ,
 		(addr >> 16) & 0xFF,
@@ -152,7 +154,7 @@ static pn_err_t read(uint32_t block, uint32_t offset, void *buf, uint32_t len) {
 	return PN_ERR_OK;
 }
 
-static pn_err_t write(uint32_t block, uint32_t offset, void *buf, uint32_t len) {
+static pn_err_t write(uint64_t addr, void *buf, uint32_t len) {
 	return PN_ERR_UNSUPPORTED;
 }
 

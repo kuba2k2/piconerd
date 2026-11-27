@@ -44,8 +44,8 @@ typedef struct pn_mode_t {
 		pn_err_t (*get_capacity)(uint32_t *block_count, uint16_t *block_size);
 		pn_err_t (*get_info)(pn_info_t info, bool cached, void *buf, uint32_t *len);
 
-		pn_err_t (*read)(uint32_t block, uint32_t offset, void *buf, uint32_t len);
-		pn_err_t (*write)(uint32_t block, uint32_t offset, void *buf, uint32_t len);
+		pn_err_t (*read)(uint64_t addr, void *buf, uint32_t len);
+		pn_err_t (*write)(uint64_t addr, void *buf, uint32_t len);
 	} ops;
 
 	struct pn_mode_t *next;

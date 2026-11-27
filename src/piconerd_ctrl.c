@@ -86,35 +86,33 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
 			pkt->hdr.len = sizeof(pkt->flag);
 			return PN_ERR_OK;
 
-		case PN_CMD_BLOCK_READ:
-			// Request: block_len / Response: block_data
+		case PN_CMD_DATA_READ:
+			// Request: addr_len / Response: addr_data
 			if (!pn.mode)
 				return PN_ERR_BAD_MODE;
-			if (pkt->hdr.len < sizeof(pkt->block_len))
+			if (pkt->hdr.len < sizeof(pkt->addr_len))
 				return PN_ERR_DATA_TOO_SHORT;
-			if (pkt->block_len.length > sizeof(*pkt) - sizeof(pkt->block_data))
+			if (pkt->addr_len.length > sizeof(*pkt) - sizeof(pkt->addr_data))
 				return PN_ERR_DATA_TOO_LONG;
-			pkt->hdr.len = sizeof(pkt->block_data) + pkt->block_len.length;
+			pkt->hdr.len = sizeof(pkt->addr_data) + pkt->addr_len.length;
 			return pn.mode->ops.read(
-				/* block= */ pkt->block_len.block,
-				/* offset= */ pkt->block_len.offset,
-				/* buf= */ pkt->block_data.data,
-				/* len= */ pkt->block_len.length
+				/* addr= */ pkt->addr_len.address,
+				/* buf= */ pkt->addr_data.data,
+				/* len= */ pkt->addr_len.length
 			);
 
-		case PN_CMD_BLOCK_WRITE:
-			// Request: block_data / Response: block_len
+		case PN_CMD_DATA_WRITE:
+			// Request: addr_data / Response: addr_len
 			if (!pn.mode)
 				return PN_ERR_BAD_MODE;
-			if (pkt->hdr.len < sizeof(pkt->block_data))
+			if (pkt->hdr.len < sizeof(pkt->addr_data))
 				return PN_ERR_DATA_TOO_SHORT;
 			err = pn.mode->ops.write(
-				/* block= */ pkt->block_data.block,
-				/* offset= */ pkt->block_data.offset,
-				/* buf= */ pkt->block_data.data,
-				/* len= */ pkt->hdr.len - sizeof(pkt->block_data)
+				/* addr= */ pkt->addr_data.address,
+				/* buf= */ pkt->addr_data.data,
+				/* len= */ pkt->hdr.len - sizeof(pkt->addr_data)
 			);
-			pkt->hdr.len = sizeof(pkt->block_len);
+			pkt->hdr.len = sizeof(pkt->addr_len);
 			return err;
 
 		case PN_CMD_BENCHMARK:
