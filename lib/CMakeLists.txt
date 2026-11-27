@@ -3,6 +3,9 @@ cmake_minimum_required(VERSION 3.20)
 # lt_logger
 add_subdirectory(lt_logger lt_logger)
 
+# nandc
+add_subdirectory(nandc nandc)
+
 # spiutil
 add_subdirectory(spiutil spiutil)
 

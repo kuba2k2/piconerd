@@ -1,0 +1,107 @@
+; loop:
+; 	CLE = 0/1, ALE = 0/1, IO[7:0] = DATA
+; 	WE# = 0
+; 	wait max(tCLS, tALS, tDS)
+; 	WE# = 1
+; 	wait max(tCLH, tDH, tALH, (tWC-max(tCLS, tALS, tDS)))
+;
+; wait tWB
+; wait RB = 1
+; wait max(tAR, tRR, tWB-tWHR)
+;
+; loop:
+; 	RE# = 0
+; 	wait tREA
+; 	DAT = IO[7:0]
+; 	RE# = 1
+; 	wait tRC-tREA
+
+.program nandc
+
+// Side pins(2): < 1> WE#, RE# <0>
+// Out pins(15): <14> R/B#, WP#, ALE, CLE, WE#, RE#, CE#, IO[7:0] <0>
+// Set pins( 5): < 4> ALE, CLE, WE#, RE#, CE# <0>
+// In pins ( 8): < 7> IO[7:0] <0>
+// Clock frequency: 100 MHz = 100,000,000 Hz = 10 ns/cycle
+
+.define PUBLIC tCLS 10	// CLE setup time
+.define PUBLIC tCLH 5	// CLE hold time
+.define PUBLIC tALS 10	// ALE setup time
+.define PUBLIC tALH 5	// ALE hold time
+.define PUBLIC tDS 7	// Data setup time
+.define PUBLIC tDH 5	// Data hold time
+.define PUBLIC tWC 20	// Write cycle time
+.define PUBLIC tRR 20	// Ready to RE# falling edge
+.define PUBLIC tRC 20	// Read cycle time
+.define PUBLIC tREA 16	// RE# access time (serial data access)
+.define PUBLIC tWHR 60	// WE# high to RE# low
+.define PUBLIC tWB 100	// WE# high to busy
+.define PUBLIC tAR 10	// ALE low to RE# low
+
+.side_set 2
+
+.wrap_target
+
+write_start:
+	// Configure IO[7:0] as output
+	out pindirs, 15 side 0b11
+	out null, 1 side 0b11
+	// Load write length into X
+	out x, 16 side 0b11
+	// Load read length into Y
+	out y, 16 side 0b11
+
+write_loop:
+	// Write IO+CLE+ALE+CE#+WP# bits
+	// Assert WE#
+	// Wait: max(tCLS, tALS, tDS) - [1 cycles]
+	out pins, 14 side 0b01 [2]
+	// Drop 2 unused bits from OSR
+	// Deassert WE#
+	// Wait: tWB
+	out null, 2 side 0b11 [7]
+	// Wait for R/B# = 1
+    // Wait: max(tAR, tRR, tWB-tWHR)
+    wait 1 pin 14 side 0b11 [2]
+	// Wait: max(tCLH, tDH, tALH, (tWC-max(tALS, tDS))) - [1 cycle]
+	// Run write_loop X+1 times in total
+	; jmp x-- write_loop side 0b11 [1]
+	jmp x-- write_loop side 0b11
+
+read_start:
+	// Deassert ALE, CLE, WE#, RE#
+	// Assert CE#
+	// Wait: tWB - [time waited in loop] = 90 -> 8 cycles (limit)
+	set pins, 0b00110 side 0b11 [7]
+	// Configure IO[7:0] as input
+	out pindirs, 15 side 0b11
+	// Fetch amount of words to discard
+    out x, 1 side 0b11
+
+read_loop:
+	// Assert RE#
+	// Wait: tREA
+	; nop side 0b10 [1] // clkdiv=4
+	nop side 0b10 [2] // clkdiv=2
+	; nop side 0b10 [4] // clkdiv=1
+	// Read IO bits
+	in pins, 8 side 0b10
+	// Deassert RE#
+	// Wait: tRC-tREA
+	// Run read_loop Y+1 times in total
+	jmp y-- read_loop side 0b11 // clkdiv=4, clkdiv=2
+	; jmp y-- read_loop side 0b11 [1] // clkdiv=1
+
+discard:
+	// End if no words to discard
+	jmp !x end side 0b11
+	// Otherwise fetch a single dummy word
+	out null, 16 side 0b11
+
+end:
+	// Deassert ALE, CLE, WE#, RE#, CE#
+	set pins, 0b00111 side 0b11 [1]
+	// Push whatever's left in ISR
+	push side 0b11
+
+.wrap

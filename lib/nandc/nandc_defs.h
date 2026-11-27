@@ -1,0 +1,37 @@
+// Copyright (c) Kuba Szczodrzyński 2024-6-12.
+
+#pragma once
+
+#define NANDC_USE_DMA 1
+
+#define CMD_READ_1					0x00
+#define CMD_READ_2					0x30
+#define CMD_RANDOM_WRITE			0x85
+#define CMD_RANDOM_READ_1			0x05
+#define CMD_RANDOM_READ_2			0xE0
+#define CMD_CACHE_READ_RANDOM_1		0x00
+#define CMD_CACHE_READ_RANDOM_2		0x31
+#define CMD_CACHE_READ_SEQ			0x31
+#define CMD_CACHE_READ_END			0x3F
+#define CMD_ID_READ					0x90
+#define CMD_PARAM_READ				0xEC
+#define CMD_UNIQID_READ				0xED
+#define CMD_SET_FEATURE				0xEF
+#define CMD_GET_FEATURE				0xEE
+#define CMD_RESET					0xFF
+#define CMD_PAGE_PROGRAM_1			0x80
+#define CMD_PAGE_PROGRAM_2			0x10
+#define CMD_CACHE_PROGRAM_1			0x80
+#define CMD_CACHE_PROGRAM_2			0x15
+#define CMD_BLOCK_ERASE_1			0x60
+#define CMD_BLOCK_ERASE_2			0xD0
+#define CMD_STATUS					0x70
+#define CMD_STATUS_ENH				0x78
+#define CMD_BLOCK_PROTECTION_STATUS 0x7A
+
+#define FEATURE_OPERATION_MODE	 0x90
+#define FEATURE_BLOCK_PROTECTION 0xA0
+
+#define FEATURE_P1_NORMAL		  0b00000000
+#define FEATURE_P1_OTP_OPERATION  0b00000001
+#define FEATURE_P1_OTP_PROTECTION 0b00000011
