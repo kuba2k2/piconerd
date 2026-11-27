@@ -59,10 +59,7 @@ typedef union pn_packet_t {
 
 	struct {
 		pn_cmd_hdr_t hdr;
-		char mode[16];
-		char name[32];
-		uint32_t block_count;
-		uint16_t block_size;
+		pn_device_t device;
 	} device;
 
 	struct __attribute__((packed)) {

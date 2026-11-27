@@ -29,6 +29,16 @@ typedef enum __attribute__((packed)) pn_info_t {
 	PN_INFO_SPI_NOR_OTP	   = 0x204,
 } pn_info_t;
 
+typedef struct __attribute__((packed)) pn_device_t {
+	uint32_t block_count;
+	uint16_t block_size;
+	uint16_t read_bytes;
+	uint16_t write_bytes;
+	uint16_t erase_bytes;
+	char vendor[16];
+	char product[16];
+} pn_device_t;
+
 typedef struct pn_mode_t {
 	uint8_t index;
 	const char *name;
@@ -40,13 +50,12 @@ typedef struct pn_mode_t {
 		pn_err_t (*load)(const void *config, uint32_t len);
 		void (*unload)();
 
-		pn_err_t (*get_name)(uint8_t vendor_id[8], uint8_t product_id[16], uint8_t product_rev[4]);
-		pn_err_t (*get_capacity)(uint32_t *block_count, uint16_t *block_size);
 		pn_err_t (*get_info)(pn_info_t info, bool cached, void *buf, uint32_t *len);
-
 		pn_err_t (*read)(uint64_t addr, void *buf, uint32_t len);
 		pn_err_t (*write)(uint64_t addr, void *buf, uint32_t len);
 	} ops;
+
+	pn_device_t *device;
 
 	struct pn_mode_t *next;
 } pn_mode_t;

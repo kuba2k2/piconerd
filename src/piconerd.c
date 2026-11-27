@@ -83,10 +83,8 @@ pn_err_t pn_mode_benchmark(pn_packet_t *pkt) {
 	if (!pn.mode)
 		return PN_ERR_BAD_MODE;
 
-	uint32_t block_count;
-	uint16_t block_size;
-	if ((err = pn.mode->ops.get_capacity(&block_count, &block_size)))
-		return err;
+	uint32_t block_count = pn.mode->device->block_count;
+	uint16_t block_size	 = pn.mode->device->block_size;
 
 	uint32_t start_block  = pkt->benchmark.start_block;
 	uint32_t chunk_blocks = pkt->benchmark.chunk_blocks;

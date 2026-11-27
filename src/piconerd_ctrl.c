@@ -55,8 +55,8 @@ pn_err_t pn_cmd_handle(pn_packet_t *pkt, uint32_t read_len) {
 			if (!pn.mode)
 				return PN_ERR_BAD_MODE;
 			pkt->hdr.len = sizeof(pkt->device);
-			strncpy2(pkt->device.mode, pn.mode->name, sizeof(pkt->device.mode));
-			return pn.mode->ops.get_capacity(&pkt->device.block_count, &pkt->device.block_size);
+			memcpy(&pkt->device.device, pn.mode->device, sizeof(pn_device_t));
+			return PN_ERR_OK;
 
 		case PN_CMD_GET_INFO:
 			// Request: info / Response: info

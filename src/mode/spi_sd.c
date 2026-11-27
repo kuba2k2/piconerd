@@ -12,8 +12,9 @@ typedef struct __attribute__((packed)) cfg_t {
 	uint8_t cs_pin;
 } cfg_t;
 
-static cfg_t cfg  = {};
-static sdlib_t sd = {};
+static cfg_t cfg		  = {};
+static sdlib_t sd		  = {};
+static pn_device_t device = {};
 
 static pn_err_t load(const void *config, uint32_t len) {
 	if (len > sizeof(cfg_t))
@@ -39,27 +40,20 @@ static pn_err_t load(const void *config, uint32_t len) {
 	}
 	LT_I("Detected SD card '%s', %lu MiB", sd.name, sd.sectors / 2048);
 
+	memset(&device, 0, sizeof(device));
+	device.block_count = sd.sectors;
+	device.block_size  = 512;
+	device.read_bytes  = 512;
+	device.write_bytes = 512;
+	device.erase_bytes = 512;
+	strcpy(device.vendor, "SD/MMC");
+	sprintf(device.product, "%s %d.%d", sd.name, sd.cid[8] >> 4, sd.cid[8] & 0xF);
+
 	return PN_ERR_OK;
 }
 
 static void unload() {
 	sdlib_spi_deinit(&sd);
-}
-
-static pn_err_t get_name(uint8_t vendor_id[8], uint8_t product_id[16], uint8_t product_rev[4]) {
-	strncpy((char *)vendor_id, "SPI-SD", 8);
-	strncpy((char *)product_id, sd.name, 16);
-	product_rev[0] = '0' + (sd.cid[8] >> 4);
-	product_rev[1] = '.';
-	product_rev[2] = '0' + (sd.cid[8] & 0xF);
-	product_rev[3] = '\0';
-	return PN_ERR_OK;
-}
-
-static pn_err_t get_capacity(uint32_t *block_count, uint16_t *block_size) {
-	*block_count = sd.sectors;
-	*block_size	 = 512;
-	return PN_ERR_OK;
 }
 
 static pn_err_t get_info(pn_info_t info, bool cached, void *buf, uint32_t *len) {
@@ -117,14 +111,13 @@ static pn_err_t write(uint64_t addr, void *buf, uint32_t len) {
 }
 
 pn_mode_t mode_spi_sd = {
-	.name			  = "SPI-SD",
-	.config			  = &cfg,
-	.config_len		  = sizeof(cfg),
-	.ops.load		  = load,
-	.ops.unload		  = unload,
-	.ops.get_name	  = get_name,
-	.ops.get_capacity = get_capacity,
-	.ops.get_info	  = get_info,
-	.ops.read		  = read,
-	.ops.write		  = write,
+	.name		  = "SPI-SD",
+	.config		  = &cfg,
+	.config_len	  = sizeof(cfg),
+	.ops.load	  = load,
+	.ops.unload	  = unload,
+	.ops.get_info = get_info,
+	.ops.read	  = read,
+	.ops.write	  = write,
+	.device		  = &device,
 };
