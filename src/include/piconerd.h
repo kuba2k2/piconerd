@@ -25,6 +25,7 @@ typedef struct piconerd_t {
 	pn_mode_t *mode;
 	bool write_enable;
 	bool allow_mount;
+	uint16_t padding;
 	pn_packet_t pkt;
 } piconerd_t;
 

@@ -66,6 +66,7 @@ typedef union pn_packet_t {
 		pn_cmd_hdr_t hdr;
 		pn_info_t info;
 		bool cached;
+		uint8_t padding;
 		uint8_t data[];
 	} info;
 
