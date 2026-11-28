@@ -9,4 +9,5 @@ target_link_libraries(
 	INTERFACE
 	${PROJECT_NAME}-lib
 	sdlib
+	nandc
 )

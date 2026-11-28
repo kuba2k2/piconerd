@@ -13,6 +13,7 @@ piconerd_t pn = {};
 
 extern pn_mode_t mode_spi_nor;
 extern pn_mode_t mode_sd_mmc;
+extern pn_mode_t mode_nand;
 
 int main(void) {
 	set_sys_clock_khz(200000, true);
@@ -28,6 +29,7 @@ int main(void) {
 	LT_I("PicoNERD initializing");
 	LL_APPEND(pn.modes, &mode_spi_nor);
 	LL_APPEND(pn.modes, &mode_sd_mmc);
+	LL_APPEND(pn.modes, &mode_nand);
 
 	int index		= 1;
 	pn_mode_t *mode = NULL;

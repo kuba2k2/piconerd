@@ -61,6 +61,7 @@ const char *pn_error_str(pn_err_t err) {
 		ENUM_STR(PN_ERR_BAD_CONFIG);
 		ENUM_STR(PN_ERR_BAD_GPIO);
 		ENUM_STR(PN_ERR_FAILED);
+		ENUM_STR(PN_ERR_CONFIG_REQUIRED);
 		ENUM_STR(PN_ERR_NO_RESPONSE);
 	}
 }

@@ -17,6 +17,7 @@ typedef enum __attribute__((packed)) pn_err_t {
 	PN_ERR_BAD_CONFIG,
 	PN_ERR_BAD_GPIO,
 	PN_ERR_FAILED,
+	PN_ERR_CONFIG_REQUIRED,
 	PN_ERR_NO_RESPONSE = 255,
 } pn_err_t;
 
@@ -27,6 +28,11 @@ typedef enum __attribute__((packed)) pn_info_t {
 	PN_INFO_SPI_NOR_RDID   = 0x202,
 	PN_INFO_SPI_NOR_SFDP   = 0x203,
 	PN_INFO_SPI_NOR_OTP	   = 0x204,
+	PN_INFO_NAND_STATUS	   = 0x301,
+	PN_INFO_NAND_ID		   = 0x302,
+	PN_INFO_NAND_ID_ONFI   = 0x303,
+	PN_INFO_NAND_PARAM	   = 0x304,
+	PN_INFO_NAND_UNIQID	   = 0x305,
 } pn_info_t;
 
 typedef struct __attribute__((packed)) pn_device_t {
@@ -36,7 +42,7 @@ typedef struct __attribute__((packed)) pn_device_t {
 	uint16_t write_bytes;
 	uint16_t erase_bytes;
 	char vendor[16];
-	char product[16];
+	char product[32];
 } pn_device_t;
 
 typedef struct pn_mode_t {
