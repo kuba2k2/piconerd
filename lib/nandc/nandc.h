@@ -25,10 +25,10 @@ uint8_t nandc_read8(nandc_t *nc, uint8_t command);
 
 #define nandc_status(nc)			nandc_read8(nc, CMD_STATUS)
 #define nandc_reset(nc)				nandc_read8(nc, CMD_RESET)
-#define nandc_read_id(nc, buf)		nandc_read_addr8(nc, CMD_ID_READ, 0x00, buf, 8)
-#define nandc_read_id_onfi(nc, buf) nandc_read_addr8(nc, CMD_ID_READ, 0x20, buf, 4)
-#define nandc_read_uniqid(nc, buf)	nandc_read_addr8(nc, CMD_UNIQID_READ, 0x00, buf, 32)
-#define nandc_read_param(nc, buf)	nandc_read_addr8(nc, CMD_PARAM_READ, 0x00, buf, 256)
+#define nandc_read_id(nc, buf)		nandc_read_addr8(nc, CMD_ID_READ, 0x00, buf, NANDC_ID_LEN)
+#define nandc_read_id_onfi(nc, buf) nandc_read_addr8(nc, CMD_ID_READ, 0x20, buf, NANDC_ID_ONFI_LEN)
+#define nandc_read_uniqid(nc, buf)	nandc_read_addr8(nc, CMD_UNIQID_READ, 0x00, buf, NANDC_UNIQID_LEN)
+#define nandc_read_param(nc, buf)	nandc_read_addr8(nc, CMD_PARAM_READ, 0x00, buf, NANDC_PARAM_LEN)
 
 void nandc_read_page(nandc_t *nc, uint page, uint8_t *read_buf, uint read_len, bool cache);
 void nandc_read_page_next(nandc_t *nc, uint8_t *read_buf, uint read_len);
